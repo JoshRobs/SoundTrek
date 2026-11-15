@@ -66,6 +66,7 @@ function closeAddToPlaylist() {
 // Support both slug-based URLs (new) and UUID-based URLs (legacy bookmarks)
 const track = ref<Soundtrack | null>(null);
 const moreFromStudio = ref<Soundtrack[]>([]);
+const moreFromComposer = ref<Soundtrack[]>([]);
 const similarSoundtracks = ref<Soundtrack[]>([]);
 
 // Public collections that include this soundtrack — lateral discovery in the rail.
@@ -115,35 +116,47 @@ async function loadTrack() {
 
   const t = track.value;
 
-  const [studioResult, genreResult, themeResult] = await Promise.all([
-    supabase
-      .from("soundtracks")
-      .select(SOUNDTRACK_LIST_COLUMNS)
-      .eq("studio", t.studio)
-      .neq("id", t.id)
-      .order("total_likes", { ascending: false })
-      .limit(12),
-    (t.genre_tags ?? []).length
-      ? supabase
-          .from("soundtracks")
-          .select(SOUNDTRACK_LIST_COLUMNS)
-          .overlaps("genre_tags", t.genre_tags ?? [])
-          .neq("id", t.id)
-          .neq("studio", t.studio)
-          .limit(30)
-      : Promise.resolve({ data: [] as Soundtrack[] }),
-    (t.theme_tags ?? []).length
-      ? supabase
-          .from("soundtracks")
-          .select(SOUNDTRACK_LIST_COLUMNS)
-          .overlaps("theme_tags", t.theme_tags ?? [])
-          .neq("id", t.id)
-          .neq("studio", t.studio)
-          .limit(30)
-      : Promise.resolve({ data: [] as Soundtrack[] }),
-  ]);
+  const composers = t.composers ?? [];
+  const [studioResult, composerResult, genreResult, themeResult] =
+    await Promise.all([
+      supabase
+        .from("soundtracks")
+        .select(SOUNDTRACK_LIST_COLUMNS)
+        .eq("studio", t.studio)
+        .neq("id", t.id)
+        .order("total_likes", { ascending: false })
+        .limit(12),
+      composers.length
+        ? supabase
+            .from("soundtracks")
+            .select(SOUNDTRACK_LIST_COLUMNS)
+            .overlaps("composers", composers)
+            .neq("id", t.id)
+            .order("total_likes", { ascending: false })
+            .limit(12)
+        : Promise.resolve({ data: [] as Soundtrack[] }),
+      (t.genre_tags ?? []).length
+        ? supabase
+            .from("soundtracks")
+            .select(SOUNDTRACK_LIST_COLUMNS)
+            .overlaps("genre_tags", t.genre_tags ?? [])
+            .neq("id", t.id)
+            .neq("studio", t.studio)
+            .limit(30)
+        : Promise.resolve({ data: [] as Soundtrack[] }),
+      (t.theme_tags ?? []).length
+        ? supabase
+            .from("soundtracks")
+            .select(SOUNDTRACK_LIST_COLUMNS)
+            .overlaps("theme_tags", t.theme_tags ?? [])
+            .neq("id", t.id)
+            .neq("studio", t.studio)
+            .limit(30)
+        : Promise.resolve({ data: [] as Soundtrack[] }),
+    ]);
 
   moreFromStudio.value = (studioResult.data ?? []) as Soundtrack[];
+  moreFromComposer.value = (composerResult.data ?? []) as Soundtrack[];
 
   const genres = new Set(t.genre_tags ?? []);
   const themes = new Set(t.theme_tags ?? []);
@@ -223,6 +236,7 @@ const prerendered = usePrerenderedState("soundtrack", {
     track: track.value,
     notFound: notFound.value,
     moreFromStudio: moreFromStudio.value,
+    moreFromComposer: moreFromComposer.value,
     similarSoundtracks: similarSoundtracks.value,
     tracklist: tracklist.value,
   }),
@@ -230,6 +244,7 @@ const prerendered = usePrerenderedState("soundtrack", {
     track.value = d.track;
     notFound.value = d.notFound;
     moreFromStudio.value = d.moreFromStudio;
+    moreFromComposer.value = d.moreFromComposer ?? [];
     similarSoundtracks.value = d.similarSoundtracks;
     tracklist.value = d.tracklist;
   },
@@ -345,8 +360,16 @@ function useScrollRow() {
   return { el, canLeft, canRight, scroll, attach, detach };
 }
 
+const studioRow = useScrollRow();
 const composerRow = useScrollRow();
 const similarRow = useScrollRow();
+
+// "More by Koji Kondo", "More by A & B", or a generic label for 3+ composers.
+const composerHeading = computed(() => {
+  const names = track.value?.composers ?? [];
+  if (names.length <= 2) return `More by ${names.join(" & ")}`;
+  return "More by these composers";
+});
 
 function extractCoverColor(img: HTMLImageElement) {
   try {
@@ -551,11 +574,13 @@ onMounted(async () => {
     loadTracklist();
   }
   loadRelevantCollections();
+  studioRow.attach();
   composerRow.attach();
   similarRow.attach();
 });
 
 onUnmounted(() => {
+  studioRow.detach();
   composerRow.detach();
   similarRow.detach();
 });
@@ -830,7 +855,7 @@ onUnmounted(() => {
             <div
               :ref="
                 (el) => {
-                  composerRow.el.value = el as HTMLElement | null;
+                  studioRow.el.value = el as HTMLElement | null;
                 }
               "
               class="scroll-row"
@@ -851,6 +876,81 @@ onUnmounted(() => {
                 </div>
                 <p class="related-title">{{ s.game_title }}</p>
                 <p class="related-meta">{{ s.release_year }}</p>
+              </RouterLink>
+            </div>
+            <Transition name="fade">
+              <button
+                v-if="studioRow.canLeft.value"
+                class="nav-edge nav-edge--left"
+                @click="studioRow.scroll(-1)"
+              >
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            </Transition>
+            <Transition name="fade">
+              <button
+                v-if="studioRow.canRight.value"
+                class="nav-edge nav-edge--right"
+                @click="studioRow.scroll(1)"
+              >
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </Transition>
+          </div>
+        </div>
+
+        <!-- More by composer -->
+        <div v-if="moreFromComposer.length" class="related-section">
+          <h2 class="related-heading">{{ composerHeading }}</h2>
+          <div class="row-wrap">
+            <div
+              :ref="
+                (el) => {
+                  composerRow.el.value = el as HTMLElement | null;
+                }
+              "
+              class="scroll-row"
+            >
+              <RouterLink
+                v-for="s in moreFromComposer"
+                :key="s.id"
+                :to="`/soundtrack/${s.slug ?? s.id}`"
+                class="related-card"
+              >
+                <div class="related-cover">
+                  <img
+                    v-if="s.cover_image_url"
+                    :src="s.cover_image_url"
+                    :alt="s.game_title"
+                  />
+                  <span v-else class="related-fallback">🎮</span>
+                </div>
+                <p class="related-title">{{ s.game_title }}</p>
+                <p class="related-meta">
+                  {{ s.studio }} · {{ s.release_year }}
+                </p>
               </RouterLink>
             </div>
             <Transition name="fade">

@@ -7,6 +7,7 @@ import { useComposerStore } from "@/stores/composers";
 import { toSlug } from "@/utils/slug";
 import PageHero from "@/components/PageHero.vue";
 import SupportButton from "@/components/SupportButton.vue";
+import SoundtrackBrowser from "@/components/SoundtrackBrowser.vue";
 import type { Soundtrack } from "@/types/soundtrack";
 import { usePrerenderedState } from "@/composables/usePrerenderedState";
 
@@ -209,28 +210,11 @@ useHead(
           <RouterLink to="/" class="home-link">Back to discovery</RouterLink>
         </div>
 
-        <section v-else class="grid">
-          <RouterLink
-            v-for="s in composerSoundtracks"
-            :key="s.id"
-            :to="`/soundtrack/${s.slug ?? s.id}`"
-            class="grid-card"
-          >
-            <div class="grid-cover">
-              <img
-                v-if="s.cover_image_url"
-                :src="s.cover_image_url"
-                :alt="s.game_title"
-                class="grid-img"
-              />
-              <div v-else class="grid-fallback">🎮</div>
-            </div>
-            <div class="grid-info">
-              <p class="grid-title">{{ s.game_title }}</p>
-              <p class="grid-year">{{ s.release_year }}</p>
-            </div>
-          </RouterLink>
-        </section>
+        <SoundtrackBrowser
+          v-else
+          :soundtracks="composerSoundtracks"
+          secondary="studio"
+        />
       </div>
     </template>
 
@@ -390,73 +374,6 @@ useHead(
   }
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1.25rem;
-  margin-top: 1.5rem;
-}
-
-.grid-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.grid-cover {
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-
-.grid-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.2s ease;
-}
-
-.grid-card:hover .grid-img {
-  transform: scale(1.03);
-}
-
-.grid-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  color: var(--text-muted);
-}
-
-.grid-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.grid-title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.grid-year {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
 .state {
   flex: 1;
   display: flex;
@@ -483,22 +400,6 @@ useHead(
 }
 .home-link:hover {
   text-decoration: underline;
-}
-
-@media (max-width: 768px) {
-  .grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
-    margin-top: 1rem;
-  }
-
-  .grid-title {
-    font-size: 0.82rem;
-  }
-
-  .grid-year {
-    font-size: 0.7rem;
-  }
 }
 
 .spinner {
