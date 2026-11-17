@@ -185,8 +185,21 @@ const id = computed(() => track.value?.id ?? param);
 
 // ── Tracklist ─────────────────────────────────────────────────────────────────
 const tracklist = ref<TracklistEntry[]>([]);
+// Long playlists (especially the live proxy fallback) can take seconds, so the
+// panel shows a loading state meanwhile instead of popping in late.
+const tracklistLoading = ref(false);
 
 async function loadTracklist() {
+  if (!track.value?.youtube_playlist_id) return;
+  tracklistLoading.value = true;
+  try {
+    await fetchTracklist();
+  } finally {
+    tracklistLoading.value = false;
+  }
+}
+
+async function fetchTracklist() {
   const t = track.value;
   if (!t?.youtube_playlist_id) return;
 
@@ -780,10 +793,14 @@ onUnmounted(() => {
 
         <!-- Tracklist for narrow viewports (the right rail is hidden there) —
          collapsed by default so it doesn't push the page down -->
-        <div v-if="tracklist.length && track" class="tracklist-mobile">
+        <div
+          v-if="(tracklist.length || tracklistLoading) && track"
+          class="tracklist-mobile"
+        >
           <TracklistPanel
             :tracks="tracklist"
             :soundtrack="track"
+            :loading="tracklistLoading"
             :can-collect="!!user"
             collapsible
             @add-to-collection="onAddTrack"
@@ -1083,6 +1100,7 @@ onUnmounted(() => {
           amazonUrl ||
           loadedUrl ||
           tracklist.length ||
+          tracklistLoading ||
           relevantCollections.length
         "
         class="side-rail"
@@ -1144,9 +1162,10 @@ onUnmounted(() => {
         </div>
 
         <TracklistPanel
-          v-if="tracklist.length && track"
+          v-if="(tracklist.length || tracklistLoading) && track"
           :tracks="tracklist"
           :soundtrack="track"
+          :loading="tracklistLoading"
           :can-collect="!!user"
           @add-to-collection="onAddTrack"
         />

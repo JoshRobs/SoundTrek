@@ -20,6 +20,8 @@ const props = defineProps<{
   collapsible?: boolean;
   /** Show the "add to collection" action (only for signed-in users). */
   canCollect?: boolean;
+  /** Tracks are still being fetched — show a loading state in the body. */
+  loading?: boolean;
 }>();
 
 // Bubbles a track up so the owning view can open the collection modal in
@@ -84,7 +86,11 @@ function addToQueue(item: TracklistEntry) {
       @click="open = !open"
     >
       <span class="tracklist-heading">Tracklist</span>
-      <span class="tracklist-count">{{ tracks.length }} tracks</span>
+      <span v-if="loading" class="tracklist-count tracklist-count--loading">
+        <span class="spinner" style="--spinner-size: 11px" aria-hidden="true" />
+        Loading…
+      </span>
+      <span v-else class="tracklist-count">{{ tracks.length }} tracks</span>
       <svg
         class="tracklist-chevron"
         :class="{ open }"
@@ -102,10 +108,26 @@ function addToQueue(item: TracklistEntry) {
     </button>
     <header v-else class="tracklist-head">
       <h2 class="tracklist-heading">Tracklist</h2>
-      <span class="tracklist-count">{{ tracks.length }} tracks</span>
+      <span v-if="!loading" class="tracklist-count">{{ tracks.length }} tracks</span>
     </header>
 
-    <ol v-show="open" class="tracklist">
+    <div
+      v-if="loading"
+      v-show="open"
+      class="tracklist-loading"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="tracklist-progress" aria-hidden="true">
+        <span class="tracklist-progress-bar" />
+      </div>
+      <div class="tracklist-loading-body">
+        <span class="spinner" style="--spinner-size: 22px" aria-hidden="true" />
+        <span class="tracklist-loading-text">Loading tracklist…</span>
+      </div>
+    </div>
+
+    <ol v-else v-show="open" class="tracklist">
       <li
         v-for="item in tracks"
         :key="item.position"
@@ -217,6 +239,57 @@ function addToQueue(item: TracklistEntry) {
   font-size: 0.72rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.tracklist-count--loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ── Loading state ─────────────────────────────────────────────────────────── */
+.tracklist-progress {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+/* Indeterminate bar: a segment sweeping left to right */
+.tracklist-progress-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: var(--accent);
+  animation: tracklist-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes tracklist-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(300%); }
+}
+
+.tracklist-loading-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.25rem 1rem;
+}
+
+.tracklist-loading-text {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracklist-progress-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
 }
 
 .tracklist {
