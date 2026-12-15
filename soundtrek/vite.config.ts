@@ -46,7 +46,7 @@ export default defineConfig({
       for (let from = 0; ; from += PAGE_SIZE) {
         const { data, error } = await supabase
           .from("soundtracks")
-          .select("id, slug, composers, studio, genre_tags, theme_tags, console")
+          .select("id, slug, composers, genre_tags, theme_tags, console")
           .order("id")
           .range(from, from + PAGE_SIZE - 1);
         if (error) throw error;
@@ -60,9 +60,22 @@ export default defineConfig({
         ...new Set(rows.flatMap((s: any) => (s.composers ?? []).map(toSlug))),
       ].map((slug) => `/composer/${slug}`);
 
-      const studioPaths = [
-        ...new Set(rows.filter((s: any) => s.studio).map((s: any) => toSlug(s.studio))),
-      ].map((slug) => `/studio/${slug}`);
+      // Studio slugs come from the studios table (migration 016) rather than
+      // being re-derived from soundtracks.studio, so they always match the
+      // app's links, and parent studios with no direct credits of their own
+      // (e.g. "Ubisoft") are prerendered too.
+      const studioPaths: string[] = [];
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("studio_stats")
+          .select("slug")
+          .gt("soundtrack_count", 0)
+          .order("slug")
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) throw error;
+        studioPaths.push(...(data ?? []).map((s: any) => `/studio/${s.slug}`));
+        if (!data || data.length < PAGE_SIZE) break;
+      }
 
       const categoryEntries: string[] = [];
       for (const s of rows) {

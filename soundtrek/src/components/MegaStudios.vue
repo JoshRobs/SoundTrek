@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { onMounted } from "vue";
 import { storeToRefs } from "pinia";
-import { useSoundtrackStore } from "@/stores/soundtracks";
-import { toSlug } from "@/utils/slug";
+import { useStudioStore } from "@/stores/studios";
 
 const emit = defineEmits<{ navigate: [path: string] }>();
-const { topStudios } = storeToRefs(useSoundtrackStore());
+const studioStore = useStudioStore();
+const { top: topStudios } = storeToRefs(studioStore);
+
+onMounted(() => studioStore.loadTop());
 </script>
 
 <template>
@@ -13,12 +16,12 @@ const { topStudios } = storeToRefs(useSoundtrackStore());
     <div v-if="topStudios.length === 0" class="empty-note">Loading…</div>
     <button
       v-for="s in topStudios"
-      :key="s.name"
+      :key="s.slug"
       class="studio-item"
-      @click="emit('navigate', `/studio/${toSlug(s.name)}`)"
+      @click="emit('navigate', `/studio/${s.slug}`)"
     >
       <span class="studio-name">{{ s.name }}</span>
-      <span class="studio-count">{{ s.count }} {{ s.count === 1 ? "OST" : "OSTs" }}</span>
+      <span class="studio-count">{{ s.soundtrack_count }} {{ s.soundtrack_count === 1 ? "OST" : "OSTs" }}</span>
     </button>
     <button class="see-more-btn" @click="emit('navigate', '/studios')">
       See more

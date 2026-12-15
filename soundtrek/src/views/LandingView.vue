@@ -3,6 +3,7 @@ import { ref, watch, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useHead } from "@unhead/vue";
 import GameSearchBox from "@/components/GameSearchBox.vue";
+import { searchSelectionPath, type SearchSelection } from "@/utils/searchSelection";
 import RandomizeButton from "@/components/RandomizeButton.vue";
 import HeroCovers from "@/components/HeroCovers.vue";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
@@ -69,13 +70,8 @@ function scrollToTop() {
   document.getElementById("app-main")?.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function onSearchSelect(
-  result:
-    | { type: "soundtrack"; id: string }
-    | { type: "composer"; slug: string },
-) {
-  if (result.type === "composer") router.push(`/composer/${result.slug}`);
-  else router.push(`/soundtrack/${result.id}`);
+function onSearchSelect(result: SearchSelection) {
+  router.push(searchSelectionPath(result));
 }
 
 function randomSoundtrack() {

@@ -46,8 +46,17 @@ interface ComposerResult {
   count: number;
 }
 
+interface StudioResult {
+  name: string;
+  slug: string;
+  count: number;
+  parentName: string | null;
+  logoUrl: string | null;
+}
+
 const results = ref<Soundtrack[]>([]);
 const composerResults = ref<ComposerResult[]>([]);
+const studioResults = ref<StudioResult[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
@@ -61,6 +70,7 @@ async function runSearch() {
     searchToken++;
     results.value = [];
     composerResults.value = [];
+    studioResults.value = [];
     error.value = null;
     loading.value = false;
     return;
@@ -71,9 +81,10 @@ async function runSearch() {
   error.value = null;
 
   try {
-    const [{ data, error: err }, { data: composers }] = await Promise.all([
+    const [{ data, error: err }, { data: composers }, { data: studios }] = await Promise.all([
       supabase.rpc("search_soundtracks", { q: q.value, p_limit: 50 }),
       supabase.rpc("search_composers", { q: q.value, p_limit: 12 }),
+      supabase.rpc("search_studios", { q: q.value, p_limit: 12 }),
     ]);
 
     if (token !== searchToken) return;
@@ -82,6 +93,7 @@ async function runSearch() {
       error.value = err.message;
       results.value = [];
       composerResults.value = [];
+      studioResults.value = [];
       return;
     }
 
@@ -97,6 +109,22 @@ async function runSearch() {
     if (composerResults.value.length) {
       composerStore.fetchMany(composerResults.value.map((c) => c.slug));
     }
+
+    studioResults.value = (
+      (studios as {
+        slug: string;
+        name: string;
+        parent_name: string | null;
+        logo_url: string | null;
+        soundtrack_count: number;
+      }[]) ?? []
+    ).map((s) => ({
+      name: s.name,
+      slug: s.slug,
+      count: Number(s.soundtrack_count),
+      parentName: s.parent_name,
+      logoUrl: s.logo_url,
+    }));
   } catch (e) {
     // A dropped connection rejects rather than returning an error field —
     // without this the spinner would stay up forever on flaky mobile data.
@@ -105,6 +133,7 @@ async function runSearch() {
       e instanceof Error ? e.message : "Search failed. Please try again.";
     results.value = [];
     composerResults.value = [];
+    studioResults.value = [];
   } finally {
     if (token === searchToken) loading.value = false;
   }
@@ -114,16 +143,29 @@ watch(q, runSearch, { immediate: true });
 
 const subtitle = computed(() => {
   const parts: string[] = [];
-  if (composerResults.value.length)
-    parts.push(
-      `${composerResults.value.length} composer${composerResults.value.length === 1 ? "" : "s"}`,
-    );
-  if (results.value.length)
-    parts.push(
-      `${results.value.length} soundtrack${results.value.length === 1 ? "" : "s"}`,
-    );
+  const add = (n: number, noun: string) => {
+    if (n) parts.push(`${n} ${noun}${n === 1 ? "" : "s"}`);
+  };
+  add(composerResults.value.length, "composer");
+  add(studioResults.value.length, "studio");
+  add(results.value.length, "soundtrack");
   return parts.join(" · ");
 });
+
+// Section headings only help when more than one kind of result is shown.
+const showHeadings = computed(
+  () =>
+    [composerResults.value, studioResults.value, results.value].filter(
+      (list) => list.length > 0,
+    ).length > 1,
+);
+
+const hasResults = computed(
+  () =>
+    results.value.length > 0 ||
+    composerResults.value.length > 0 ||
+    studioResults.value.length > 0,
+);
 </script>
 
 <template>
@@ -148,10 +190,7 @@ const subtitle = computed(() => {
         <p>Enter a search term to find soundtracks.</p>
       </div>
 
-      <div
-        v-else-if="results.length === 0 && composerResults.length === 0"
-        class="state"
-      >
+      <div v-else-if="!hasResults" class="state">
         <p>No results found for &ldquo;{{ q }}&rdquo;.</p>
         <RouterLink to="/discover" class="home-link">Browse all soundtracks</RouterLink>
       </div>
@@ -159,15 +198,15 @@ const subtitle = computed(() => {
       <template v-else>
         <!-- Composers -->
         <section v-if="composerResults.length" class="composers">
-          <h2 v-if="results.length" class="section-heading">Composers</h2>
-          <div class="composer-grid">
+          <h2 v-if="showHeadings" class="section-heading">Composers</h2>
+          <div class="entity-grid">
             <RouterLink
               v-for="c in composerResults"
               :key="c.slug"
               :to="`/composer/${c.slug}`"
-              class="composer-card"
+              class="entity-card"
             >
-              <div class="composer-avatar">
+              <div class="entity-avatar">
                 <img
                   v-if="composerCache.get(c.slug)?.image_url"
                   :src="composerCache.get(c.slug)!.image_url!"
@@ -185,10 +224,46 @@ const subtitle = computed(() => {
                   />
                 </svg>
               </div>
-              <div class="composer-info">
-                <span class="composer-name">{{ c.name }}</span>
-                <span class="composer-count">
+              <div class="entity-info">
+                <span class="entity-name">{{ c.name }}</span>
+                <span class="entity-count">
                   {{ c.count }} soundtrack{{ c.count === 1 ? "" : "s" }}
+                </span>
+              </div>
+            </RouterLink>
+          </div>
+        </section>
+
+        <!-- Studios -->
+        <section v-if="studioResults.length" class="studios">
+          <h2 v-if="showHeadings" class="section-heading">Studios</h2>
+          <div class="entity-grid">
+            <RouterLink
+              v-for="st in studioResults"
+              :key="st.slug"
+              :to="`/studio/${st.slug}`"
+              class="entity-card"
+            >
+              <div class="entity-avatar entity-avatar--studio">
+                <img v-if="st.logoUrl" :src="st.logoUrl" :alt="st.name" />
+                <svg
+                  v-else
+                  class="silhouette"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01" />
+                </svg>
+              </div>
+              <div class="entity-info">
+                <span class="entity-name">{{ st.name }}</span>
+                <span class="entity-count">
+                  <template v-if="st.parentName">{{ st.parentName }} · </template>
+                  {{ st.count }} soundtrack{{ st.count === 1 ? "" : "s" }}
                 </span>
               </div>
             </RouterLink>
@@ -197,7 +272,7 @@ const subtitle = computed(() => {
 
         <!-- Soundtracks -->
         <section v-if="results.length" class="soundtracks">
-          <h2 v-if="composerResults.length" class="section-heading">
+          <h2 v-if="showHeadings" class="section-heading">
             Soundtracks
           </h2>
           <div class="grid">
@@ -242,19 +317,20 @@ const subtitle = computed(() => {
   margin: 1.5rem 0 0.75rem;
 }
 
-/* Composer results */
-.composers {
+/* Composer and studio results */
+.composers,
+.studios {
   margin-top: 0.5rem;
 }
 
-.composer-grid {
+.entity-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 0.75rem;
   margin-top: 1rem;
 }
 
-.composer-card {
+.entity-card {
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -272,24 +348,24 @@ const subtitle = computed(() => {
    simulate :hover under the finger during scroll, which drags the lift down
    the list as you scroll. Mirrors the gating in CoverCard. */
 @media (hover: hover) and (pointer: fine) {
-  .composer-card:hover {
+  .entity-card:hover {
     border-color: var(--accent);
     transform: translateY(-2px);
   }
 }
 
 @media (hover: none) {
-  .composer-card {
+  .entity-card {
     -webkit-tap-highlight-color: transparent;
   }
 
-  .composer-card:active {
+  .entity-card:active {
     border-color: var(--accent);
     transform: scale(0.98);
   }
 }
 
-.composer-avatar {
+.entity-avatar {
   flex-shrink: 0;
   width: 52px;
   height: 52px;
@@ -302,26 +378,39 @@ const subtitle = computed(() => {
   justify-content: center;
 }
 
-.composer-avatar img {
+.entity-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.composer-avatar .silhouette {
+.entity-avatar--studio {
+  border-radius: 10px;
+}
+
+.entity-avatar--studio img {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.entity-avatar--studio .silhouette {
+  color: var(--text-muted);
+}
+
+.entity-avatar .silhouette {
   width: 60%;
   height: 60%;
   color: var(--border);
 }
 
-.composer-info {
+.entity-info {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
 }
 
-.composer-name {
+.entity-name {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -330,7 +419,7 @@ const subtitle = computed(() => {
   text-overflow: ellipsis;
 }
 
-.composer-count {
+.entity-count {
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -387,7 +476,7 @@ const subtitle = computed(() => {
     margin-top: 1rem;
   }
 
-  .composer-grid {
+  .entity-grid {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
 

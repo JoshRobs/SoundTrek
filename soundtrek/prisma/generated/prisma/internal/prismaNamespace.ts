@@ -388,6 +388,8 @@ export const ModelName = {
   ContactMessage: 'ContactMessage',
   Submission: 'Submission',
   Soundtrack: 'Soundtrack',
+  Studio: 'Studio',
+  SoundtrackStudio: 'SoundtrackStudio',
   Track: 'Track',
   UserLike: 'UserLike',
   ListenHistory: 'ListenHistory',
@@ -408,7 +410,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "composer" | "contactMessage" | "submission" | "soundtrack" | "track" | "userLike" | "listenHistory" | "collection" | "collectionItem"
+    modelProps: "composer" | "contactMessage" | "submission" | "soundtrack" | "studio" | "soundtrackStudio" | "track" | "userLike" | "listenHistory" | "collection" | "collectionItem"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -705,6 +707,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.SoundtrackCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.SoundtrackCountAggregateOutputType> | number
+        }
+      }
+    }
+    Studio: {
+      payload: Prisma.$StudioPayload<ExtArgs>
+      fields: Prisma.StudioFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudioFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudioFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        findFirst: {
+          args: Prisma.StudioFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudioFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        findMany: {
+          args: Prisma.StudioFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>[]
+        }
+        create: {
+          args: Prisma.StudioCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        createMany: {
+          args: Prisma.StudioCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudioCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>[]
+        }
+        delete: {
+          args: Prisma.StudioDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        update: {
+          args: Prisma.StudioUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudioDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudioUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudioUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudioUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioPayload>
+        }
+        aggregate: {
+          args: Prisma.StudioAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudio>
+        }
+        groupBy: {
+          args: Prisma.StudioGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudioGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudioCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudioCountAggregateOutputType> | number
+        }
+      }
+    }
+    SoundtrackStudio: {
+      payload: Prisma.$SoundtrackStudioPayload<ExtArgs>
+      fields: Prisma.SoundtrackStudioFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SoundtrackStudioFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SoundtrackStudioFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        findFirst: {
+          args: Prisma.SoundtrackStudioFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SoundtrackStudioFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        findMany: {
+          args: Prisma.SoundtrackStudioFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>[]
+        }
+        create: {
+          args: Prisma.SoundtrackStudioCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        createMany: {
+          args: Prisma.SoundtrackStudioCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SoundtrackStudioCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>[]
+        }
+        delete: {
+          args: Prisma.SoundtrackStudioDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        update: {
+          args: Prisma.SoundtrackStudioUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        deleteMany: {
+          args: Prisma.SoundtrackStudioDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SoundtrackStudioUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SoundtrackStudioUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>[]
+        }
+        upsert: {
+          args: Prisma.SoundtrackStudioUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SoundtrackStudioPayload>
+        }
+        aggregate: {
+          args: Prisma.SoundtrackStudioAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSoundtrackStudio>
+        }
+        groupBy: {
+          args: Prisma.SoundtrackStudioGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SoundtrackStudioGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SoundtrackStudioCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SoundtrackStudioCountAggregateOutputType> | number
         }
       }
     }
@@ -1177,11 +1327,44 @@ export const SoundtrackScalarFieldEnum = {
   slug: 'slug',
   amazon_url: 'amazon_url',
   amazon_image_url: 'amazon_image_url',
+  loaded_url: 'loaded_url',
+  loaded_price: 'loaded_price',
+  loaded_original_price: 'loaded_original_price',
+  loaded_currency: 'loaded_currency',
+  loaded_price_updated_at: 'loaded_price_updated_at',
   description: 'description',
   created_at: 'created_at'
 } as const
 
 export type SoundtrackScalarFieldEnum = (typeof SoundtrackScalarFieldEnum)[keyof typeof SoundtrackScalarFieldEnum]
+
+
+export const StudioScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  name: 'name',
+  parent_id: 'parent_id',
+  igdb_id: 'igdb_id',
+  description: 'description',
+  logo_url: 'logo_url',
+  country: 'country',
+  founded_year: 'founded_year',
+  status: 'status',
+  websites: 'websites',
+  created_at: 'created_at'
+} as const
+
+export type StudioScalarFieldEnum = (typeof StudioScalarFieldEnum)[keyof typeof StudioScalarFieldEnum]
+
+
+export const SoundtrackStudioScalarFieldEnum = {
+  soundtrack_id: 'soundtrack_id',
+  studio_id: 'studio_id',
+  role: 'role',
+  position: 'position'
+} as const
+
+export type SoundtrackStudioScalarFieldEnum = (typeof SoundtrackStudioScalarFieldEnum)[keyof typeof SoundtrackStudioScalarFieldEnum]
 
 
 export const TrackScalarFieldEnum = {
@@ -1359,6 +1542,20 @@ export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMode
 
 
 /**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -1478,6 +1675,8 @@ export type GlobalOmitConfig = {
   contactMessage?: Prisma.ContactMessageOmit
   submission?: Prisma.SubmissionOmit
   soundtrack?: Prisma.SoundtrackOmit
+  studio?: Prisma.StudioOmit
+  soundtrackStudio?: Prisma.SoundtrackStudioOmit
   track?: Prisma.TrackOmit
   userLike?: Prisma.UserLikeOmit
   listenHistory?: Prisma.ListenHistoryOmit

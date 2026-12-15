@@ -7,6 +7,7 @@ import { useAuth } from "@/composables/useAuth";
 import RandomizeHeaderButton from "./RandomizeHeaderButton.vue";
 import ExploreMenu from "./ExploreMenu.vue";
 import GameSearchBox from "./GameSearchBox.vue";
+import { searchSelectionPath, type SearchSelection } from "@/utils/searchSelection";
 import MobileDrawer from "./MobileDrawer.vue";
 import AppIcon from "@/components/AppIcon.vue";
 
@@ -18,11 +19,8 @@ const { user, signOut } = useAuth();
 const drawerOpen = ref(false);
 const menuOpen = ref(false);
 
-function onSearchSelect(
-  result: { type: "soundtrack"; id: string } | { type: "composer"; slug: string },
-) {
-  if (result.type === "composer") router.push(`/composer/${result.slug}`);
-  else router.push(`/soundtrack/${result.id}`);
+function onSearchSelect(result: SearchSelection) {
+  router.push(searchSelectionPath(result));
 }
 
 function randomPick() {

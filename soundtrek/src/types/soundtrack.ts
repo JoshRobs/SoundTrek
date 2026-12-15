@@ -55,6 +55,43 @@ export interface Composer {
   created_at: string
 }
 
+export interface StudioWebsite {
+  type: string
+  url: string
+}
+
+// A row of the studios table (migration 016). Content fields are filled by
+// enrichment and may all be null for now.
+export interface Studio {
+  id: string
+  slug: string
+  name: string
+  parent_id: string | null
+  igdb_id: number | null
+  description: string | null
+  logo_url: string | null
+  country: string | null
+  founded_year: number | null
+  status: 'active' | 'defunct' | 'merged' | 'renamed' | null
+  websites: StudioWebsite[]
+  created_at: string
+}
+
+// A row of the studio_stats view: counts roll up the studio's divisions
+// (soundtrack_count); direct_count is the studio's own credits only.
+export interface StudioStats {
+  id: string
+  slug: string
+  name: string
+  parent_id: string | null
+  parent_slug: string | null
+  parent_name: string | null
+  logo_url: string | null
+  soundtrack_count: number
+  direct_count: number
+  total_likes: number
+}
+
 export interface FilterState {
   genres: string[]
   themes: string[]

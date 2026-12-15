@@ -7,6 +7,7 @@ import { useAuth } from "@/composables/useAuth";
 import GameSearchBox from "./GameSearchBox.vue";
 import AppIcon from "@/components/AppIcon.vue";
 import { toSlug } from "@/utils/slug";
+import { searchSelectionPath, type SearchSelection } from "@/utils/searchSelection";
 
 const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
@@ -28,13 +29,8 @@ function randomPick() {
   navigate("/discover");
 }
 
-function onSearchSelect(
-  result:
-    | { type: "soundtrack"; id: string }
-    | { type: "composer"; slug: string },
-) {
-  if (result.type === "composer") navigate(`/composer/${result.slug}`);
-  else navigate(`/soundtrack/${result.id}`);
+function onSearchSelect(result: SearchSelection) {
+  navigate(searchSelectionPath(result));
 }
 
 async function handleSignOut() {

@@ -75,6 +75,46 @@ model Soundtrack {
   @@map("soundtracks")
 }
 
+// First-class studios (migration 016). slug matches toSlug(name) from
+// src/utils/slug.ts (the SQL twin is public.slugify). parent_id links a division to
+// its company (Nintendo EAD → Nintendo); studio_stats / studio_soundtracks()
+// roll divisions up into their ancestors. Content columns are filled by
+// enrichment. parent_id is kept as a bare column, like the rest of this schema.
+model Studio {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String   @unique
+  name         String
+  parent_id    String?  @db.Uuid
+  igdb_id      Int?     @unique
+  description  String?
+  logo_url     String?
+  country      String?
+  founded_year Int?
+  status       String?
+  websites     Json     @default("[]")
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([parent_id])
+  @@map("studios")
+}
+
+// Many-to-many studio credits (migration 016). role: developer | publisher |
+// porting | supporting. The developer at position 0 is the primary one,
+// mirrored from soundtracks.studio by the sync_primary_studio trigger. The
+// one-primary-per-soundtrack rule is a PARTIAL unique index
+// (soundtrack_studios_primary_uniq) that Prisma can't express. It lives in
+// migration 016.
+model SoundtrackStudio {
+  soundtrack_id String @db.Uuid
+  studio_id     String @db.Uuid
+  role          String
+  position      Int    @default(0) @db.SmallInt
+
+  @@id([soundtrack_id, studio_id, role])
+  @@index([studio_id, role])
+  @@map("soundtrack_studios")
+}
+
 // Tracklist rows synced from YouTube playlists by scripts/sync-tracklists.ts.
 // title is a snapshot taken at sync time; position is the 0-based playlist
 // index. Replaced wholesale per soundtrack on each sync.

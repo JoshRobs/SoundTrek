@@ -3,66 +3,79 @@ import { ref, computed, watch } from "vue";
 import { useHead } from "@unhead/vue";
 import { useRoute } from "vue-router";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
-import { toSlug } from "@/utils/slug";
 import PageHero from "@/components/PageHero.vue";
 import SoundtrackBrowser from "@/components/SoundtrackBrowser.vue";
-import type { Soundtrack } from "@/types/soundtrack";
+import type { Soundtrack, Studio, StudioStats } from "@/types/soundtrack";
 import { usePrerenderedState } from "@/composables/usePrerenderedState";
+
+type StudioLink = Pick<StudioStats, "slug" | "name" | "soundtrack_count">;
 
 const route = useRoute();
 
 const slug = computed(() => route.params.slug as string);
 
+const studio = ref<Studio | null>(null);
+const parent = ref<Pick<Studio, "slug" | "name"> | null>(null);
+const divisions = ref<StudioLink[]>([]);
 const studioSoundtracks = ref<Soundtrack[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
+// Bumped per load so a slow response for a previous slug can't overwrite
+// the page after the user has navigated to another studio.
+let loadToken = 0;
+
 async function loadStudio(currentSlug: string) {
+  const token = ++loadToken;
   loading.value = true;
   error.value = null;
 
-  // Only the narrow `studio` column is fetched across the table to
-  // resolve the slug to its exact display name, instead of loading every
-  // full soundtrack row. PostgREST caps an unbounded select at 1000 rows,
-  // so this has to page through everything — otherwise studios only on
-  // later rows resolve to nothing and the page shows no soundtracks.
-  const PAGE_SIZE = 1000;
-  let name: string | null = null;
-  let from = 0;
-  while (!name) {
-    const { data: studioRows, error: err } = await supabase
-      .from("soundtracks")
-      .select("studio")
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1)
-      .returns<Pick<Soundtrack, "studio">[]>();
-    if (err) {
-      error.value = err.message;
-      loading.value = false;
-      return;
-    }
-    if (!studioRows || studioRows.length === 0) break;
-    name = studioRows.find((r) => toSlug(r.studio) === currentSlug)?.studio ?? null;
-    if (studioRows.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
-  }
-
-  if (!name) {
+  const { data: row, error: err } = await supabase
+    .from("studios")
+    .select("*")
+    .eq("slug", currentSlug)
+    .maybeSingle<Studio>();
+  if (token !== loadToken) return;
+  if (err || !row) {
+    error.value = err?.message ?? null;
+    studio.value = null;
+    parent.value = null;
+    divisions.value = [];
     studioSoundtracks.value = [];
     loading.value = false;
     return;
   }
 
-  const { data, error: err2 } = await supabase
-    .from("soundtracks")
-    .select(SOUNDTRACK_LIST_COLUMNS)
-    .eq("studio", name)
-    .order("total_likes", { ascending: false });
-  if (err2) {
-    error.value = err2.message;
-  } else {
-    studioSoundtracks.value = (data ?? []) as Soundtrack[];
-  }
+  // studio_soundtracks() includes the games of every division under this
+  // studio, so the Nintendo page also lists Nintendo EAD's games.
+  const [soundtracksRes, parentRes, divisionsRes] = await Promise.all([
+    supabase
+      .rpc("studio_soundtracks", { p_studio_id: row.id })
+      .select(SOUNDTRACK_LIST_COLUMNS)
+      .order("total_likes", { ascending: false }),
+    row.parent_id
+      ? supabase
+          .from("studios")
+          .select("slug, name")
+          .eq("id", row.parent_id)
+          .maybeSingle<Pick<Studio, "slug" | "name">>()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("studio_stats")
+      .select("slug, name, soundtrack_count")
+      .eq("parent_id", row.id)
+      .gt("soundtrack_count", 0)
+      .order("soundtrack_count", { ascending: false })
+      .returns<StudioLink[]>(),
+  ]);
+  if (token !== loadToken) return;
+
+  const failed = soundtracksRes.error ?? parentRes.error ?? divisionsRes.error;
+  if (failed) error.value = failed.message;
+  studio.value = row;
+  parent.value = parentRes.data ?? null;
+  divisions.value = divisionsRes.data ?? [];
+  studioSoundtracks.value = (soundtracksRes.data ?? []) as Soundtrack[];
   loading.value = false;
 }
 
@@ -71,10 +84,16 @@ async function loadStudio(currentSlug: string) {
 const prerendered = usePrerenderedState("studio", {
   load: () => loadStudio(slug.value),
   capture: () => ({
+    studio: studio.value,
+    parent: parent.value,
+    divisions: divisions.value,
     soundtracks: studioSoundtracks.value,
     error: error.value,
   }),
   restore: (d) => {
+    studio.value = d.studio;
+    parent.value = d.parent;
+    divisions.value = d.divisions;
     studioSoundtracks.value = d.soundtracks;
     error.value = d.error;
     loading.value = false;
@@ -86,15 +105,13 @@ watch(slug, loadStudio, {
 });
 
 const studioName = computed(
-  () =>
-    studioSoundtracks.value[0]?.studio ??
-    slug.value.replace(/-/g, " "),
+  () => studio.value?.name ?? slug.value.replace(/-/g, " "),
 );
 
-const subtitle = computed(
-  () =>
-    `${studioSoundtracks.value.length} ${studioSoundtracks.value.length === 1 ? "soundtrack" : "soundtracks"} in SoundTrek`,
-);
+const subtitle = computed(() => {
+  const n = studioSoundtracks.value.length;
+  return `${n} ${n === 1 ? "soundtrack" : "soundtracks"} in SoundTrek`;
+});
 
 useHead(computed(() => {
   const games = studioSoundtracks.value.slice(0, 3).map((s) => s.game_title);
@@ -132,6 +149,24 @@ useHead(computed(() => {
     <template v-else>
       <div class="page-inner">
         <PageHero label="Studio" :title="studioName" :subtitle="subtitle" />
+
+        <p v-if="parent" class="parent-line">
+          Part of
+          <RouterLink :to="`/studio/${parent.slug}`" class="parent-link">{{ parent.name }}</RouterLink>
+        </p>
+
+        <nav v-if="divisions.length" class="divisions" aria-label="Divisions">
+          <span class="divisions-label">Divisions</span>
+          <RouterLink
+            v-for="d in divisions"
+            :key="d.slug"
+            :to="`/studio/${d.slug}`"
+            class="division-chip"
+          >
+            {{ d.name }}
+            <span class="division-count">{{ d.soundtrack_count }}</span>
+          </RouterLink>
+        </nav>
 
         <div v-if="studioSoundtracks.length === 0" class="state">
           <p>No soundtracks found for this studio.</p>
@@ -179,6 +214,67 @@ useHead(computed(() => {
 }
 .state p {
   margin: 0;
+}
+
+.parent-line {
+  margin: -1.25rem 0 1.25rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.parent-link {
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+.parent-link:hover {
+  color: var(--accent);
+}
+
+.divisions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 1.5rem;
+}
+
+.divisions-label {
+  margin-right: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.division-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.division-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.division-count {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .parent-line {
+    margin-top: -0.5rem;
+  }
 }
 
 .home-link {

@@ -161,17 +161,6 @@ export const useSoundtrackStore = defineStore("soundtracks", () => {
       .map(([name, count]) => ({ name, count }));
   });
 
-  const topStudios = computed(() => {
-    const counts = new Map<string, number>();
-    allSoundtracks.value.forEach((s) =>
-      counts.set(s.studio, (counts.get(s.studio) ?? 0) + 1),
-    );
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([name, count]) => ({ name, count }));
-  });
-
   // ── Explore rows ───────────────────────────────────────────────────────────
   const exploreRows = computed((): ExploreRow[] => {
     const rows: ExploreRow[] = [];
@@ -323,7 +312,6 @@ export const useSoundtrackStore = defineStore("soundtracks", () => {
     topGenres,
     topThemes,
     topComposers,
-    topStudios,
     // Filter options
     availableGenres,
     availableThemes,
