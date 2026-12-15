@@ -127,10 +127,8 @@ const WEBSITE_TYPES: Record<string, string> = {
 
 // Studios whose name doesn't match IGDB's, pinned by studio slug → IGDB
 // company id after checking them by hand. Consulted only when the studio has
-// no igdb_id of its own. Not listed: "sie-santa-monica-studio" and
-// "ryu-ga-gotoku-studios" duplicate "santa-monica-studio" and
-// "ryu-ga-gotoku-studio" and should be merged into them, not matched;
-// "cabob" isn't on IGDB.
+// no igdb_id of its own. Duplicates of another studio belong in
+// merge-studios.ts, not here. "cabob" isn't on IGDB.
 const IGDB_ID_OVERRIDES: Record<string, number> = {
   ubisoft: 104, // "Ubisoft Entertainment"
   "h-a-n-d-inc": 18556, // "h.a.n.d. Inc."

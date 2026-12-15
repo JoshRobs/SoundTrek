@@ -100,6 +100,21 @@ model Studio {
   @@map("studios")
 }
 
+// Old slugs of studios merged into another (migration 018, merge_studio()).
+// Their URLs redirect to studio_id's page, and the sync trigger credits
+// studio_id when a soundtrack is saved under the old name. name/igdb_id keep
+// the merged studio's identity so a merge can be undone.
+model StudioAlias {
+  slug      String   @id
+  studio_id String   @db.Uuid
+  name      String
+  igdb_id   Int?
+  merged_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([studio_id])
+  @@map("studio_aliases")
+}
+
 // Many-to-many studio credits (migration 016). role: developer | publisher |
 // porting | supporting. The developer at position 0 is the primary one,
 // mirrored from soundtracks.studio by the sync_primary_studio trigger. The

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { useHead } from "@unhead/vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
 import { useComposerStore } from "@/stores/composers";
@@ -14,6 +14,7 @@ import { usePrerenderedState } from "@/composables/usePrerenderedState";
 type StudioLink = Pick<StudioStats, "slug" | "name" | "soundtrack_count">;
 
 const route = useRoute();
+const router = useRouter();
 const composerStore = useComposerStore();
 const { cache: composerCache } = storeToRefs(composerStore);
 
@@ -41,6 +42,25 @@ async function loadStudio(currentSlug: string) {
     .eq("slug", currentSlug)
     .maybeSingle<Studio>();
   if (token !== loadToken) return;
+
+  // A merged studio's old slug (studio_aliases) redirects to the studio it
+  // was merged into. Netlify also 301s these via _redirects; this covers
+  // in-app links and the dev server.
+  if (!err && !row) {
+    const { data: alias } = await supabase
+      .from("studio_aliases")
+      .select("studios(slug)")
+      .eq("slug", currentSlug)
+      .maybeSingle();
+    if (token !== loadToken) return;
+    const embedded = (alias as unknown as { studios: { slug: string } | { slug: string }[] | null } | null)?.studios;
+    const target = Array.isArray(embedded) ? embedded[0]?.slug : embedded?.slug;
+    if (target && target !== currentSlug) {
+      router.replace({ path: `/studio/${target}`, query: route.query, hash: route.hash });
+      return;
+    }
+  }
+
   if (err || !row) {
     error.value = err?.message ?? null;
     studio.value = null;

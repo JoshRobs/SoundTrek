@@ -56,6 +56,7 @@ export const ModelName = {
   Submission: 'Submission',
   Soundtrack: 'Soundtrack',
   Studio: 'Studio',
+  StudioAlias: 'StudioAlias',
   SoundtrackStudio: 'SoundtrackStudio',
   Track: 'Track',
   UserLike: 'UserLike',
@@ -169,6 +170,17 @@ export const StudioScalarFieldEnum = {
 } as const
 
 export type StudioScalarFieldEnum = (typeof StudioScalarFieldEnum)[keyof typeof StudioScalarFieldEnum]
+
+
+export const StudioAliasScalarFieldEnum = {
+  slug: 'slug',
+  studio_id: 'studio_id',
+  name: 'name',
+  igdb_id: 'igdb_id',
+  merged_at: 'merged_at'
+} as const
+
+export type StudioAliasScalarFieldEnum = (typeof StudioAliasScalarFieldEnum)[keyof typeof StudioAliasScalarFieldEnum]
 
 
 export const SoundtrackStudioScalarFieldEnum = {

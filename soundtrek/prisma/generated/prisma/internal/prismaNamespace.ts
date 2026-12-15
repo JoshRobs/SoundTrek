@@ -389,6 +389,7 @@ export const ModelName = {
   Submission: 'Submission',
   Soundtrack: 'Soundtrack',
   Studio: 'Studio',
+  StudioAlias: 'StudioAlias',
   SoundtrackStudio: 'SoundtrackStudio',
   Track: 'Track',
   UserLike: 'UserLike',
@@ -410,7 +411,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "composer" | "contactMessage" | "submission" | "soundtrack" | "studio" | "soundtrackStudio" | "track" | "userLike" | "listenHistory" | "collection" | "collectionItem"
+    modelProps: "composer" | "contactMessage" | "submission" | "soundtrack" | "studio" | "studioAlias" | "soundtrackStudio" | "track" | "userLike" | "listenHistory" | "collection" | "collectionItem"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -781,6 +782,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StudioCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StudioCountAggregateOutputType> | number
+        }
+      }
+    }
+    StudioAlias: {
+      payload: Prisma.$StudioAliasPayload<ExtArgs>
+      fields: Prisma.StudioAliasFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudioAliasFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudioAliasFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        findFirst: {
+          args: Prisma.StudioAliasFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudioAliasFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        findMany: {
+          args: Prisma.StudioAliasFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>[]
+        }
+        create: {
+          args: Prisma.StudioAliasCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        createMany: {
+          args: Prisma.StudioAliasCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudioAliasCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>[]
+        }
+        delete: {
+          args: Prisma.StudioAliasDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        update: {
+          args: Prisma.StudioAliasUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudioAliasDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudioAliasUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudioAliasUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudioAliasUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudioAliasPayload>
+        }
+        aggregate: {
+          args: Prisma.StudioAliasAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudioAlias>
+        }
+        groupBy: {
+          args: Prisma.StudioAliasGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudioAliasGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudioAliasCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudioAliasCountAggregateOutputType> | number
         }
       }
     }
@@ -1358,6 +1433,17 @@ export const StudioScalarFieldEnum = {
 export type StudioScalarFieldEnum = (typeof StudioScalarFieldEnum)[keyof typeof StudioScalarFieldEnum]
 
 
+export const StudioAliasScalarFieldEnum = {
+  slug: 'slug',
+  studio_id: 'studio_id',
+  name: 'name',
+  igdb_id: 'igdb_id',
+  merged_at: 'merged_at'
+} as const
+
+export type StudioAliasScalarFieldEnum = (typeof StudioAliasScalarFieldEnum)[keyof typeof StudioAliasScalarFieldEnum]
+
+
 export const SoundtrackStudioScalarFieldEnum = {
   soundtrack_id: 'soundtrack_id',
   studio_id: 'studio_id',
@@ -1677,6 +1763,7 @@ export type GlobalOmitConfig = {
   submission?: Prisma.SubmissionOmit
   soundtrack?: Prisma.SoundtrackOmit
   studio?: Prisma.StudioOmit
+  studioAlias?: Prisma.StudioAliasOmit
   soundtrackStudio?: Prisma.SoundtrackStudioOmit
   track?: Prisma.TrackOmit
   userLike?: Prisma.UserLikeOmit

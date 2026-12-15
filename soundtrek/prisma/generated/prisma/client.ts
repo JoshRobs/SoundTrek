@@ -67,6 +67,11 @@ export type Soundtrack = Prisma.SoundtrackModel
  */
 export type Studio = Prisma.StudioModel
 /**
+ * Model StudioAlias
+ * 
+ */
+export type StudioAlias = Prisma.StudioAliasModel
+/**
  * Model SoundtrackStudio
  * 
  */
