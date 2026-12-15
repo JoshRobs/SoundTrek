@@ -8,10 +8,12 @@
  * below, creating the parent studio if it doesn't exist yet. studio_stats and
  * studio_soundtracks() roll a parent's divisions up into it.
  *
- * The rules are deliberately conservative name-prefix matches. Corporate
- * ownership that the name doesn't reveal (Naughty Dog → Sony) comes from the
- * IGDB enrichment pass instead. Existing parent links are left alone unless
- * --force is passed, so manual fixes survive a re-run.
+ * The FAMILIES rules are deliberately conservative name-prefix matches.
+ * Ownership the name doesn't reveal (Treyarch → Activision) is listed by hand
+ * in OWNED, reviewed against the IGDB enrichment's parent suggestions.
+ * Existing parent links are left alone unless --force is passed, so manual
+ * fixes survive a re-run; an OWNED entry may still refine a link a FAMILIES
+ * rule made.
  *
  * Usage:
  *   npx tsx scripts/link-studio-parents.ts --dry-run   # print the plan only
@@ -52,6 +54,100 @@ const FAMILIES: { parent: string; match: RegExp }[] = [
   { parent: "Namco", match: /^Namco (Tales Studio|Limited)$/ },
 ];
 
+// Ownership the name doesn't reveal, reviewed by hand from the IGDB parent
+// suggestions (scripts/.studio-parent-suggestions.txt). A link is listed only
+// when the parent owned the studio, or it was the parent's internal team, for
+// most of the games we credit to it. IGDB records today's owner, so it's
+// often wrong for our catalogue: Rare → Activision, Obsidian → Bethesda,
+// Psyonix → Epic and Taito → Square Enix were all left out on purpose.
+// Child name → parent name; both studios must already exist.
+const OWNED = new Map<string, string>([
+  // Nintendo: development groups under their division
+  ...[1, 2, 3, 4, 5].map((n): [string, string] => [
+    `Nintendo EAD Software Development Group No.${n}`,
+    "Nintendo Entertainment Analysis & Development",
+  ]),
+  ...[3, 5, 8, 9, 10].map((n): [string, string] => [
+    `Nintendo EPD Production Group No. ${n}`,
+    "Nintendo Entertainment Planning & Development",
+  ]),
+  ["Nintendo SPD Production Group No. 1", "Nintendo SPD"],
+  ["Nintendo SPD Production Group No. 2", "Nintendo SPD"],
+  ["Monolith Soft", "Nintendo"],
+  ["NDCube", "Nintendo"],
+  // Sega
+  ["Ryu Ga Gotoku Studio", "Sega"],
+  ["Sonic Team", "Sega"],
+  ["Sonic Team USA", "Sonic Team"],
+  ["Team Shinobi", "Sega"],
+  ["The Creative Assembly", "Sega"],
+  ["Sports Interactive", "Sega"],
+  ["P Studio", "Atlus"],
+  ["Studio Zero", "Atlus"],
+  // Activision
+  ["Treyarch", "Activision"],
+  ["Sledgehammer Games", "Activision"],
+  ["Raven Software", "Activision"],
+  ["Neversoft Entertainment", "Activision"],
+  ["Vicarious Visions", "Activision"],
+  ["Toys for Bob", "Activision"],
+  ["Beenox", "Activision"],
+  ["High Moon Studios", "Activision"],
+  ["Bizarre Creations", "Activision"],
+  // Electronic Arts
+  ["BioWare", "Electronic Arts"],
+  ["BioWare Austin", "BioWare"],
+  ["BioWare Edmonton", "BioWare"],
+  ["BioWare Montréal", "BioWare"],
+  ["Maxis", "Electronic Arts"],
+  ["The Sims Studio", "Electronic Arts"],
+  ["Criterion Games", "Electronic Arts"],
+  ["Ghost Games", "Electronic Arts"],
+  ["Respawn Entertainment", "Electronic Arts"],
+  ["Visceral Games", "Electronic Arts"],
+  ["Westwood Studios", "Electronic Arts"],
+  ["Danger Close", "Electronic Arts"],
+  ["Easy Studios", "Electronic Arts"],
+  // Ubisoft
+  ["Massive Entertainment", "Ubisoft"],
+  ["Blue Byte", "Ubisoft"],
+  ["RedLynx", "Ubisoft"],
+  ["Nadeo", "Ubisoft"],
+  // Rockstar
+  ...["North", "Toronto", "Leeds", "London", "New England", "San Diego"].map(
+    (city): [string, string] => [`Rockstar ${city}`, "Rockstar Games"],
+  ),
+  // Microsoft
+  ["Ensemble Studios", "Microsoft"],
+  ["Digital Anvil", "Microsoft"],
+  // Others
+  ["Bethesda Game Studios", "Bethesda Softworks"],
+  ["Blizzard North", "Blizzard Entertainment"],
+  ["Black Isle Studios", "Interplay Entertainment"],
+  ["Clover Studio", "Capcom"],
+  ["Luminous Productions", "Square Enix"],
+  ["Team Silent", "Konami Computer Entertainment Tokyo"],
+  ["Team NINJA", "Koei Tecmo Games"],
+  ["Team Ico", "SCE Japan Studio"],
+  ["Project Aces", "Bandai Namco Studios"],
+  ["Traveller's Tales", "TT Games"],
+  ["TT Fusion", "TT Games"],
+  ["Codemasters Southam", "Codemasters"],
+  ["Crytek Budapest", "Crytek"],
+  ["Paradox Development Studio", "Paradox Interactive"],
+  ["Overkill Software", "Starbreeze Studios"],
+  ["PUBG Corp", "Bluehole Studio"],
+  ["Striking Distance Studios", "PUBG Corp"],
+  ["ArenaNet", "NCSOFT"],
+  ["HoYoverse", "miHoYo"],
+  ["Studio Montagne", "Hypergryph"],
+  ["Dontnod Eleven", "DON'T NOD"],
+  ["Big Bad Wolf", "Cyanide Studio"],
+  ["Adeline Software International", "Delphine Software"],
+  ["MPS Labs", "MicroProse Software, Inc."],
+  ["Midway Studios San Diego", "Midway Games"],
+]);
+
 interface StudioRow {
   id: string;
   slug: string;
@@ -83,21 +179,43 @@ async function main() {
   const bySlug = new Map(studios.map((s) => [s.slug, s]));
   const byId = new Map(studios.map((s) => [s.id, s]));
 
+  const byName = new Map(studios.map((s) => [s.name, s]));
+  const find = (name: string) => byName.get(name) ?? bySlug.get(toSlug(name));
+
+  // OWNED parents must exist: a typo there shouldn't create a studio.
+  const ownedBySlug = new Map<string, string>();
+  for (const [child, parent] of OWNED) {
+    const c = find(child);
+    const p = find(parent);
+    if (!c || !p) {
+      console.warn(`! OWNED ${child} → ${parent}: ${c ? "parent" : "child"} not found, skipped`);
+      continue;
+    }
+    ownedBySlug.set(c.slug, p.name);
+  }
+
   const plan = new Map<string, StudioRow[]>(); // parent name → children
   let skipped = 0;
   for (const s of studios) {
     const rule = FAMILIES.find((f) => f.match.test(s.name));
-    if (!rule || toSlug(rule.parent) === s.slug) continue;
-    const parentSlug = toSlug(rule.parent);
+    const familyParent = rule && toSlug(rule.parent) !== s.slug ? rule.parent : undefined;
+    const owned = ownedBySlug.get(s.slug);
+    const parent = owned ?? familyParent;
+    if (!parent) continue;
+    const parentSlug = find(parent)?.slug ?? toSlug(parent);
     if (s.parent_id) {
-      if (byId.get(s.parent_id)?.slug === parentSlug) continue; // already linked
-      if (!FORCE) {
+      const current = byId.get(s.parent_id)?.slug;
+      if (current === parentSlug) continue; // already linked
+      // An OWNED link may refine one a family rule made (Nintendo → Nintendo EAD);
+      // any other existing link is a manual fix and needs --force.
+      const refinesFamily = owned && familyParent && current === toSlug(familyParent);
+      if (!FORCE && !refinesFamily) {
         skipped++;
         continue;
       }
     }
-    if (!plan.has(rule.parent)) plan.set(rule.parent, []);
-    plan.get(rule.parent)!.push(s);
+    if (!plan.has(parent)) plan.set(parent, []);
+    plan.get(parent)!.push(s);
   }
 
   if (plan.size === 0) {
@@ -106,7 +224,7 @@ async function main() {
   }
 
   for (const [parent, children] of plan) {
-    const exists = bySlug.has(toSlug(parent));
+    const exists = !!find(parent);
     console.log(`\n${parent}${exists ? "" : "  (new studio)"}`);
     for (const c of children.sort((a, b) => a.name.localeCompare(b.name)))
       console.log(`  └ ${c.name}`);
@@ -122,7 +240,7 @@ async function main() {
 
   for (const [parent, children] of plan) {
     const parentSlug = toSlug(parent);
-    let parentRow = bySlug.get(parentSlug);
+    let parentRow = find(parent);
     if (!parentRow) {
       const { data, error } = await supabase
         .from("studios")
