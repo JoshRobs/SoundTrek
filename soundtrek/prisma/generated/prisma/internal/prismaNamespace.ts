@@ -1408,7 +1408,8 @@ export const SoundtrackScalarFieldEnum = {
   loaded_currency: 'loaded_currency',
   loaded_price_updated_at: 'loaded_price_updated_at',
   description: 'description',
-  created_at: 'created_at'
+  created_at: 'created_at',
+  igdb_id: 'igdb_id'
 } as const
 
 export type SoundtrackScalarFieldEnum = (typeof SoundtrackScalarFieldEnum)[keyof typeof SoundtrackScalarFieldEnum]

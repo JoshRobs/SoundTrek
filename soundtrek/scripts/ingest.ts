@@ -12,14 +12,27 @@
  * YouTube quota: each Data API search costs 100 units (free tier = 10,000/day ≈ 100
  * searches/day).
  *
- * Composers: IGDB doesn't store individual composers. The studio name is stored
- * in the `studio` field and `composers` is left empty. Run enrich-composers.ts
- * afterwards to populate real composer names from VGMdb.
+ * Studios: the first developer (else publisher) becomes `studio`, written as
+ * our existing studio's name when we already know the company. Every company
+ * IGDB credits is then recorded with its roles (developer, publisher, porting,
+ * supporting) via set_soundtrack_credits (migration 020), and the IGDB game id
+ * is kept in soundtracks.igdb_id.
+ *
+ * Composers: IGDB doesn't store individual composers, so `composers` is left
+ * empty. Run enrich-composers.ts afterwards to populate real composer names
+ * from VGMdb.
  */
 
 import { createClient } from '@supabase/supabase-js'
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'fs'
 import 'dotenv/config'
+import {
+  IGDB_COMPANY_FIELDS,
+  type IGDBInvolvedCompany,
+  toCompanyCredits,
+  primaryStudioName,
+  setSoundtrackCredits,
+} from './igdb-companies'
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -71,7 +84,7 @@ interface IGDBGame {
   cover?: { url: string }
   platforms?: { name: string }[]
   genres?: { name: string; id: number }[]
-  involved_companies?: { company: { name: string }; developer: boolean; publisher: boolean }[]
+  involved_companies?: IGDBInvolvedCompany[]
 }
 
 interface Progress {
@@ -103,9 +116,7 @@ async function fetchIGDBGames(token: string, offset: number): Promise<IGDBGame[]
   const body = `
     fields name, rating, rating_count, first_release_date, cover.url,
            platforms.name, genres.name, genres.id,
-           involved_companies.company.name,
-           involved_companies.developer,
-           involved_companies.publisher;
+           ${IGDB_COMPANY_FIELDS};
     where rating_count > 50
       & first_release_date != null
       & cover != null
@@ -135,12 +146,6 @@ function parseCoverUrl(url: string): string {
 
 function parseCoverUrlHd(url: string): string {
   return `https:${url.replace('t_thumb', 't_cover_big_2x')}`
-}
-
-function parseDeveloper(game: IGDBGame): string {
-  const dev = game.involved_companies?.find(c => c.developer)
-  const pub = game.involved_companies?.find(c => c.publisher)
-  return dev?.company.name ?? pub?.company.name ?? 'Unknown'
 }
 
 function parsePlatform(game: IGDBGame): string {
@@ -276,11 +281,13 @@ async function main() {
     }
 
     const slug = generateSlug(game.name, parseReleaseYear(game), game.id.toString(), takenSlugs)
+    const credits = toCompanyCredits(game.involved_companies)
 
     const row = {
       slug,
+      igdb_id:             game.id,
       game_title:          game.name,
-      studio:              parseDeveloper(game),
+      studio:              await primaryStudioName(supabase, credits),
       composers:           [] as string[], // populated by enrich-composers.ts
       console:             parsePlatform(game),
       release_year:        parseReleaseYear(game),
@@ -295,16 +302,22 @@ async function main() {
     }
 
     if (!DRY_RUN) {
-      const { error } = await supabase.from('soundtracks').insert(row)
+      const { data, error } = await supabase.from('soundtracks').insert(row).select('id').single()
       if (error) {
         console.log(`FAILED (${error.message})`)
         failed++
       } else {
-        console.log('✓')
         inserted++
+        try {
+          const r = await setSoundtrackCredits(supabase, data.id as string, credits, game.id)
+          console.log(`✓ [${row.studio}; ${r.credits} more credits${r.studios_created ? `, ${r.studios_created} new studios` : ''}]`)
+        } catch (e) {
+          // The soundtrack is in; backfill-credits.ts can add its credits later.
+          console.log(`✓ (credits FAILED: ${(e as Error).message})`)
+        }
       }
     } else {
-      console.log('(dry run)')
+      console.log(`(dry run) [${row.studio}; ${credits.length} companies]`)
       inserted++
     }
 

@@ -23,6 +23,8 @@ dist-ssr
 scripts/.progress.json
 # Studio enrichment's parent suggestions, regenerated on each run for review
 scripts/.studio-parent-suggestions.txt
+# backfill-credits.ts review list (unmatched games, primary disagreements)
+scripts/.credits-review.txt
 
 # Wrangler local dev state — KV cache (incl. API tokens), build output
 .wrangler/

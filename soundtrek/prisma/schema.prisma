@@ -71,7 +71,11 @@ model Soundtrack {
   loaded_price_updated_at DateTime? @db.Timestamptz(6)
   description        String?
   created_at          DateTime @default(now()) @db.Timestamptz(6)
+  // The IGDB game it was ingested from (migration 020); not unique, since a
+  // game can have several soundtracks.
+  igdb_id             Int?
 
+  @@index([igdb_id])
   @@map("soundtracks")
 }
 

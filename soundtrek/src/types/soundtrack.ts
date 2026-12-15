@@ -44,6 +44,9 @@ export interface Soundtrack {
   loaded_original_price: number | null
   loaded_currency: string | null
   loaded_price_updated_at: string | null
+  // The IGDB game it came from (migration 020). Optional: list queries that
+  // pick columns (SOUNDTRACK_LIST_COLUMNS) leave it out.
+  igdb_id?: number | null
 }
 
 export interface Composer {

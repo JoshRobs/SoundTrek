@@ -50,7 +50,8 @@ const FAMILIES: { parent: string; match: RegExp }[] = [
   { parent: "Square", match: /^Square (Product Development|Osaka|USA)\b/ },
   { parent: "Electronic Arts", match: /^(EA|Electronic Arts)\s/ },
   { parent: "Ubisoft", match: /^Ubisoft\s/ },
-  { parent: "Bandai Namco Entertainment", match: /^(Bandai Namco|Namco Bandai)\s/i },
+  // Not the holding company: it owns Bandai Namco Entertainment, not the reverse.
+  { parent: "Bandai Namco Entertainment", match: /^(Bandai Namco|Namco Bandai)\s(?!Holdings)/i },
   { parent: "Namco", match: /^Namco (Tales Studio|Limited)$/ },
 ];
 
@@ -67,12 +68,14 @@ const OWNED = new Map<string, string>([
     `Nintendo EAD Software Development Group No.${n}`,
     "Nintendo Entertainment Analysis & Development",
   ]),
-  ...[3, 5, 8, 9, 10].map((n): [string, string] => [
+  ...[3, 4, 5, 6, 7, 8, 9, 10].map((n): [string, string] => [
     `Nintendo EPD Production Group No. ${n}`,
     "Nintendo Entertainment Planning & Development",
   ]),
-  ["Nintendo SPD Production Group No. 1", "Nintendo SPD"],
-  ["Nintendo SPD Production Group No. 2", "Nintendo SPD"],
+  ...[1, 2, 4].map((n): [string, string] => [
+    `Nintendo SPD Production Group No. ${n}`,
+    "Nintendo SPD",
+  ]),
   ["Monolith Soft", "Nintendo"],
   ["NDCube", "Nintendo"],
   // Sega
@@ -100,6 +103,7 @@ const OWNED = new Map<string, string>([
   ["BioWare Edmonton", "BioWare"],
   ["BioWare Montréal", "BioWare"],
   ["Maxis", "Electronic Arts"],
+  ["Maxis Emeryville", "Maxis"],
   ["The Sims Studio", "Electronic Arts"],
   ["Criterion Games", "Electronic Arts"],
   ["Ghost Games", "Electronic Arts"],
@@ -114,7 +118,7 @@ const OWNED = new Map<string, string>([
   ["RedLynx", "Ubisoft"],
   ["Nadeo", "Ubisoft"],
   // Rockstar
-  ...["North", "Toronto", "Leeds", "London", "New England", "San Diego"].map(
+  ...["North", "Toronto", "Leeds", "London", "New England", "San Diego", "Vancouver"].map(
     (city): [string, string] => [`Rockstar ${city}`, "Rockstar Games"],
   ),
   // Microsoft
@@ -134,7 +138,9 @@ const OWNED = new Map<string, string>([
   ["TT Fusion", "TT Games"],
   ["Codemasters Southam", "Codemasters"],
   ["Crytek Budapest", "Crytek"],
+  ["Crytek UK", "Crytek"],
   ["Paradox Development Studio", "Paradox Interactive"],
+  ["Paradox Tinto", "Paradox Interactive"],
   ["Overkill Software", "Starbreeze Studios"],
   ["PUBG Corp", "Bluehole Studio"],
   ["Striking Distance Studios", "PUBG Corp"],
@@ -146,6 +152,7 @@ const OWNED = new Map<string, string>([
   ["Adeline Software International", "Delphine Software"],
   ["MPS Labs", "MicroProse Software, Inc."],
   ["Midway Studios San Diego", "Midway Games"],
+  ["Midway Studios Los Angeles", "Midway Games"],
 ]);
 
 interface StudioRow {

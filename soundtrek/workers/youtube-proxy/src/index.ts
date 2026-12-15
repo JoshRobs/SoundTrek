@@ -344,10 +344,27 @@ interface IGDBGame {
   platforms?: { name: string }[];
   genres?: { name: string; id: number }[];
   involved_companies?: {
-    company: { name: string };
+    company: { id: number; name: string };
     developer: boolean;
     publisher: boolean;
+    porting?: boolean;
+    supporting?: boolean;
   }[];
+}
+
+// Every credited company with its roles, in IGDB's order: the shape the
+// set_soundtrack_credits database function takes (scripts/igdb-companies.ts).
+function parseCompanies(game: IGDBGame) {
+  return (game.involved_companies ?? [])
+    .filter((c) => c.company?.name)
+    .map((c) => ({
+      igdb_id: c.company.id,
+      name: c.company.name,
+      developer: !!c.developer,
+      publisher: !!c.publisher,
+      porting: !!c.porting,
+      supporting: !!c.supporting,
+    }));
 }
 
 // Bayesian weighted rating: pulls low-vote games toward the mean (C=70, m=500).
@@ -453,15 +470,19 @@ async function igdbFetch<T>(
 // return an identical candidate shape (mirrors scripts/ingest.ts).
 const IGDB_FIELDS = `fields name, rating, rating_count, first_release_date, cover.url,
          platforms.name, genres.name, genres.id,
+         involved_companies.company.id,
          involved_companies.company.name,
          involved_companies.developer,
-         involved_companies.publisher;`;
+         involved_companies.publisher,
+         involved_companies.porting,
+         involved_companies.supporting;`;
 
 function mapIgdbGame(game: IGDBGame) {
   return {
     igdb_id: game.id,
     game_title: game.name,
     studio: parseDeveloper(game),
+    companies: parseCompanies(game),
     console: parsePlatform(game),
     release_year: parseReleaseYear(game),
     cover_image_url: game.cover ? parseCoverUrl(game.cover.url) : null,
@@ -490,8 +511,8 @@ async function igdbSearch(query: string, env: Env): Promise<Response> {
   }
 
   // Short KV cache so repeat searches don't hammer IGDB. Keyed on the raw query.
-  // Version suffix (v2) busts entries cached before the stopword fallback.
-  const cacheKey = `igdb-search:v2:${q.toLowerCase()}`;
+  // Version suffix busts older entries (v2: stopword fallback; v3: companies).
+  const cacheKey = `igdb-search:v3:${q.toLowerCase()}`;
   const cached = await env.YOUTUBE_CACHE.get(cacheKey);
   if (cached) {
     return new Response(cached, {

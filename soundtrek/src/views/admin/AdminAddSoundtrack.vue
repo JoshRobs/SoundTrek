@@ -65,17 +65,31 @@ watch(() => form.value.game_title, (title) => {
 // IGDB-derived metadata that the form has no visible field for, carried through
 // to the insert row so a manual import matches what ingest.ts would have stored.
 const importedMeta = ref<{
+  igdb_id: number;
   rating: number | null;
   rating_count: number | null;
   popularity: number | null;
+  // Every credited company with its roles; written after the insert by
+  // set_soundtrack_credits (migration 020). Absent from older worker builds.
+  companies: IgdbCompany[] | null;
 } | null>(null);
 
 // ── Import from IGDB (mirrors ingest.ts, for one manually named game) ──────────
+
+interface IgdbCompany {
+  igdb_id: number;
+  name: string;
+  developer: boolean;
+  publisher: boolean;
+  porting: boolean;
+  supporting: boolean;
+}
 
 interface IgdbCandidate {
   igdb_id: number;
   game_title: string;
   studio: string;
+  companies?: IgdbCompany[];
   console: string;
   release_year: number;
   cover_image_url: string | null;
@@ -246,10 +260,26 @@ async function importGame(c: IgdbCandidate) {
     form.value.composers = "";
 
     importedMeta.value = {
+      igdb_id: c.igdb_id,
       rating: c.rating,
       rating_count: c.rating_count,
       popularity: c.popularity,
+      companies: c.companies ?? null,
     };
+
+    // Use our studio's name when we already know the company (by IGDB id, or
+    // under a merged name), so the game lands on that studio rather than a
+    // near-duplicate spelled IGDB's way. Same rule as ingest.ts.
+    const primary =
+      c.companies?.find((co) => co.developer) ?? c.companies?.find((co) => co.publisher);
+    if (primary) {
+      const { data } = await supabase.rpc("match_studio", {
+        p_igdb_id: primary.igdb_id,
+        p_name: primary.name,
+      });
+      const ours = (data as { name: string }[] | null)?.[0]?.name;
+      if (ours) form.value.studio = ours;
+    }
 
     // YouTube OST lookup — playlist mirrors searchYouTube in ingest.ts, video is
     // the same full-OST match enrich-video-ids.ts would pick. Cleared first so
@@ -377,6 +407,7 @@ async function submit() {
     // IGDB-derived ranking fields (only present when imported) — mirrors ingest.ts.
     ...(importedMeta.value
       ? {
+          igdb_id:      importedMeta.value.igdb_id,
           rating:       importedMeta.value.rating,
           rating_count: importedMeta.value.rating_count,
           popularity:   importedMeta.value.popularity,
@@ -393,15 +424,35 @@ async function submit() {
     .select("*")
     .single<Soundtrack>();
 
-  saving.value = false;
-
   if (err) {
+    saving.value = false;
     error.value = err.message;
   } else {
     // Add it to the loaded catalog so the other admin pages (Composers queue,
     // Edit, Fix Links…) see it without a reload.
     allSoundtracks.value.push(data);
     success.value = `Inserted! ID: ${data.id}`;
+
+    // The rest of IGDB's companies (co-developers, publishers, ports). The
+    // soundtrack is already saved, so a failure here is only a warning;
+    // scripts/backfill-credits.ts can add them later.
+    const companies = importedMeta.value?.companies;
+    if (companies?.length) {
+      const { data: credits, error: creditsErr } = await supabase.rpc("set_soundtrack_credits", {
+        p_soundtrack_id: data.id,
+        p_companies: companies,
+        p_igdb_game_id: importedMeta.value!.igdb_id,
+      });
+      if (creditsErr) {
+        error.value = `Inserted, but its studio credits weren't saved: ${creditsErr.message}`;
+      } else {
+        const r = credits as { credits: number; studios_created: number };
+        success.value +=
+          ` · ${r.credits} more studio credit${r.credits === 1 ? "" : "s"}` +
+          (r.studios_created ? ` (${r.studios_created} new studio${r.studios_created === 1 ? "" : "s"})` : "");
+      }
+    }
+    saving.value = false;
     // Open the new soundtrack in a new tab, leaving this form as-is.
     window.open(`/soundtrack/${data.slug ?? data.id}`, "_blank", "noopener");
   }

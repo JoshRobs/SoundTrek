@@ -102,7 +102,7 @@ type MatchMethod = "igdb_id" | "name" | "slug" | "name (case-insensitive)";
 // catalog as of 2026-12 plus common neighbours; unknown codes are logged and
 // left NULL rather than guessed.
 const COUNTRY_ALPHA2: Record<number, string> = {
-  32: "AR", 36: "AU", 40: "AT", 56: "BE", 76: "BR", 100: "BG", 112: "BY",
+  32: "AR", 36: "AU", 40: "AT", 51: "AM", 56: "BE", 76: "BR", 100: "BG", 112: "BY",
   124: "CA", 152: "CL", 156: "CN", 158: "TW", 170: "CO", 191: "HR", 196: "CY",
   203: "CZ", 208: "DK", 233: "EE", 246: "FI", 250: "FR", 276: "DE", 300: "GR",
   344: "HK", 348: "HU", 352: "IS", 356: "IN", 360: "ID", 372: "IE", 376: "IL",
