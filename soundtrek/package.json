@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && tsx scripts/generate-sitemap.ts && tsx scripts/generate-rss.ts && vite-ssg build",
+    "build": "vue-tsc -b && tsx scripts/generate-sitemap.ts && tsx scripts/generate-rss.ts && tsx scripts/generate-redirects.ts && vite-ssg build",
     "preview": "vite preview",
     "generate-sitemap": "tsx scripts/generate-sitemap.ts",
     "generate-rss": "tsx scripts/generate-rss.ts",
     "enrich-composers": "tsx scripts/enrich-composers.ts",
     "enrich-bios": "tsx scripts/enrich-bios.ts",
     "sync-tracklists": "tsx scripts/sync-tracklists.ts",
-    "sync-loaded": "tsx scripts/sync-loaded.ts"
+    "sync-loaded": "tsx scripts/sync-loaded.ts",
+    "generate-redirects": "tsx scripts/generate-redirects.ts",
+    "merge-studios": "tsx scripts/merge-studios.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

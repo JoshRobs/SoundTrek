@@ -55,6 +55,9 @@ export const ModelName = {
   ContactMessage: 'ContactMessage',
   Submission: 'Submission',
   Soundtrack: 'Soundtrack',
+  Studio: 'Studio',
+  StudioAlias: 'StudioAlias',
+  SoundtrackStudio: 'SoundtrackStudio',
   Track: 'Track',
   UserLike: 'UserLike',
   ListenHistory: 'ListenHistory',
@@ -138,11 +141,56 @@ export const SoundtrackScalarFieldEnum = {
   slug: 'slug',
   amazon_url: 'amazon_url',
   amazon_image_url: 'amazon_image_url',
+  loaded_url: 'loaded_url',
+  loaded_price: 'loaded_price',
+  loaded_original_price: 'loaded_original_price',
+  loaded_currency: 'loaded_currency',
+  loaded_price_updated_at: 'loaded_price_updated_at',
   description: 'description',
   created_at: 'created_at'
 } as const
 
 export type SoundtrackScalarFieldEnum = (typeof SoundtrackScalarFieldEnum)[keyof typeof SoundtrackScalarFieldEnum]
+
+
+export const StudioScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  name: 'name',
+  parent_id: 'parent_id',
+  igdb_id: 'igdb_id',
+  description: 'description',
+  logo_url: 'logo_url',
+  country: 'country',
+  founded_year: 'founded_year',
+  status: 'status',
+  websites: 'websites',
+  created_at: 'created_at',
+  enriched_at: 'enriched_at'
+} as const
+
+export type StudioScalarFieldEnum = (typeof StudioScalarFieldEnum)[keyof typeof StudioScalarFieldEnum]
+
+
+export const StudioAliasScalarFieldEnum = {
+  slug: 'slug',
+  studio_id: 'studio_id',
+  name: 'name',
+  igdb_id: 'igdb_id',
+  merged_at: 'merged_at'
+} as const
+
+export type StudioAliasScalarFieldEnum = (typeof StudioAliasScalarFieldEnum)[keyof typeof StudioAliasScalarFieldEnum]
+
+
+export const SoundtrackStudioScalarFieldEnum = {
+  soundtrack_id: 'soundtrack_id',
+  studio_id: 'studio_id',
+  role: 'role',
+  position: 'position'
+} as const
+
+export type SoundtrackStudioScalarFieldEnum = (typeof SoundtrackStudioScalarFieldEnum)[keyof typeof SoundtrackStudioScalarFieldEnum]
 
 
 export const TrackScalarFieldEnum = {

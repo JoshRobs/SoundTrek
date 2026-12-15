@@ -33,6 +33,8 @@ export type SoundtrackAvgAggregateOutputType = {
   rating: number | null
   rating_count: number | null
   popularity: number | null
+  loaded_price: runtime.Decimal | null
+  loaded_original_price: runtime.Decimal | null
 }
 
 export type SoundtrackSumAggregateOutputType = {
@@ -42,6 +44,8 @@ export type SoundtrackSumAggregateOutputType = {
   rating: number | null
   rating_count: number | null
   popularity: number | null
+  loaded_price: runtime.Decimal | null
+  loaded_original_price: runtime.Decimal | null
 }
 
 export type SoundtrackMinAggregateOutputType = {
@@ -65,6 +69,11 @@ export type SoundtrackMinAggregateOutputType = {
   slug: string | null
   amazon_url: string | null
   amazon_image_url: string | null
+  loaded_url: string | null
+  loaded_price: runtime.Decimal | null
+  loaded_original_price: runtime.Decimal | null
+  loaded_currency: string | null
+  loaded_price_updated_at: Date | null
   description: string | null
   created_at: Date | null
 }
@@ -90,6 +99,11 @@ export type SoundtrackMaxAggregateOutputType = {
   slug: string | null
   amazon_url: string | null
   amazon_image_url: string | null
+  loaded_url: string | null
+  loaded_price: runtime.Decimal | null
+  loaded_original_price: runtime.Decimal | null
+  loaded_currency: string | null
+  loaded_price_updated_at: Date | null
   description: string | null
   created_at: Date | null
 }
@@ -120,6 +134,11 @@ export type SoundtrackCountAggregateOutputType = {
   slug: number
   amazon_url: number
   amazon_image_url: number
+  loaded_url: number
+  loaded_price: number
+  loaded_original_price: number
+  loaded_currency: number
+  loaded_price_updated_at: number
   description: number
   created_at: number
   _all: number
@@ -133,6 +152,8 @@ export type SoundtrackAvgAggregateInputType = {
   rating?: true
   rating_count?: true
   popularity?: true
+  loaded_price?: true
+  loaded_original_price?: true
 }
 
 export type SoundtrackSumAggregateInputType = {
@@ -142,6 +163,8 @@ export type SoundtrackSumAggregateInputType = {
   rating?: true
   rating_count?: true
   popularity?: true
+  loaded_price?: true
+  loaded_original_price?: true
 }
 
 export type SoundtrackMinAggregateInputType = {
@@ -165,6 +188,11 @@ export type SoundtrackMinAggregateInputType = {
   slug?: true
   amazon_url?: true
   amazon_image_url?: true
+  loaded_url?: true
+  loaded_price?: true
+  loaded_original_price?: true
+  loaded_currency?: true
+  loaded_price_updated_at?: true
   description?: true
   created_at?: true
 }
@@ -190,6 +218,11 @@ export type SoundtrackMaxAggregateInputType = {
   slug?: true
   amazon_url?: true
   amazon_image_url?: true
+  loaded_url?: true
+  loaded_price?: true
+  loaded_original_price?: true
+  loaded_currency?: true
+  loaded_price_updated_at?: true
   description?: true
   created_at?: true
 }
@@ -220,6 +253,11 @@ export type SoundtrackCountAggregateInputType = {
   slug?: true
   amazon_url?: true
   amazon_image_url?: true
+  loaded_url?: true
+  loaded_price?: true
+  loaded_original_price?: true
+  loaded_currency?: true
+  loaded_price_updated_at?: true
   description?: true
   created_at?: true
   _all?: true
@@ -337,6 +375,11 @@ export type SoundtrackGroupByOutputType = {
   slug: string | null
   amazon_url: string | null
   amazon_image_url: string | null
+  loaded_url: string | null
+  loaded_price: runtime.Decimal | null
+  loaded_original_price: runtime.Decimal | null
+  loaded_currency: string | null
+  loaded_price_updated_at: Date | null
   description: string | null
   created_at: Date
   _count: SoundtrackCountAggregateOutputType | null
@@ -390,6 +433,11 @@ export type SoundtrackWhereInput = {
   slug?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
   amazon_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
   amazon_image_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_price?: Prisma.DecimalNullableFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.DecimalNullableFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_price_updated_at?: Prisma.DateTimeNullableFilter<"Soundtrack"> | Date | string | null
   description?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
   created_at?: Prisma.DateTimeFilter<"Soundtrack"> | Date | string
 }
@@ -420,6 +468,11 @@ export type SoundtrackOrderByWithRelationInput = {
   slug?: Prisma.SortOrderInput | Prisma.SortOrder
   amazon_url?: Prisma.SortOrderInput | Prisma.SortOrder
   amazon_image_url?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_url?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_price?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_currency?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_price_updated_at?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -453,6 +506,11 @@ export type SoundtrackWhereUniqueInput = Prisma.AtLeast<{
   popularity?: Prisma.FloatNullableFilter<"Soundtrack"> | number | null
   amazon_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
   amazon_image_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_url?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_price?: Prisma.DecimalNullableFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.DecimalNullableFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
+  loaded_price_updated_at?: Prisma.DateTimeNullableFilter<"Soundtrack"> | Date | string | null
   description?: Prisma.StringNullableFilter<"Soundtrack"> | string | null
   created_at?: Prisma.DateTimeFilter<"Soundtrack"> | Date | string
 }, "id" | "slug">
@@ -483,6 +541,11 @@ export type SoundtrackOrderByWithAggregationInput = {
   slug?: Prisma.SortOrderInput | Prisma.SortOrder
   amazon_url?: Prisma.SortOrderInput | Prisma.SortOrder
   amazon_image_url?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_url?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_price?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_currency?: Prisma.SortOrderInput | Prisma.SortOrder
+  loaded_price_updated_at?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   _count?: Prisma.SoundtrackCountOrderByAggregateInput
@@ -521,6 +584,11 @@ export type SoundtrackScalarWhereWithAggregatesInput = {
   slug?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
   amazon_url?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
   amazon_image_url?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
+  loaded_url?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
+  loaded_price?: Prisma.DecimalNullableWithAggregatesFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.DecimalNullableWithAggregatesFilter<"Soundtrack"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
+  loaded_price_updated_at?: Prisma.DateTimeNullableWithAggregatesFilter<"Soundtrack"> | Date | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"Soundtrack"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"Soundtrack"> | Date | string
 }
@@ -551,6 +619,11 @@ export type SoundtrackCreateInput = {
   slug?: string | null
   amazon_url?: string | null
   amazon_image_url?: string | null
+  loaded_url?: string | null
+  loaded_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: string | null
+  loaded_price_updated_at?: Date | string | null
   description?: string | null
   created_at?: Date | string
 }
@@ -581,6 +654,11 @@ export type SoundtrackUncheckedCreateInput = {
   slug?: string | null
   amazon_url?: string | null
   amazon_image_url?: string | null
+  loaded_url?: string | null
+  loaded_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: string | null
+  loaded_price_updated_at?: Date | string | null
   description?: string | null
   created_at?: Date | string
 }
@@ -611,6 +689,11 @@ export type SoundtrackUpdateInput = {
   slug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_image_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price_updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -641,6 +724,11 @@ export type SoundtrackUncheckedUpdateInput = {
   slug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_image_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price_updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -671,6 +759,11 @@ export type SoundtrackCreateManyInput = {
   slug?: string | null
   amazon_url?: string | null
   amazon_image_url?: string | null
+  loaded_url?: string | null
+  loaded_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: string | null
+  loaded_price_updated_at?: Date | string | null
   description?: string | null
   created_at?: Date | string
 }
@@ -701,6 +794,11 @@ export type SoundtrackUpdateManyMutationInput = {
   slug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_image_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price_updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -731,6 +829,11 @@ export type SoundtrackUncheckedUpdateManyInput = {
   slug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amazon_image_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_original_price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  loaded_currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loaded_price_updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -769,6 +872,11 @@ export type SoundtrackCountOrderByAggregateInput = {
   slug?: Prisma.SortOrder
   amazon_url?: Prisma.SortOrder
   amazon_image_url?: Prisma.SortOrder
+  loaded_url?: Prisma.SortOrder
+  loaded_price?: Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrder
+  loaded_currency?: Prisma.SortOrder
+  loaded_price_updated_at?: Prisma.SortOrder
   description?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -780,6 +888,8 @@ export type SoundtrackAvgOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   rating_count?: Prisma.SortOrder
   popularity?: Prisma.SortOrder
+  loaded_price?: Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrder
 }
 
 export type SoundtrackMaxOrderByAggregateInput = {
@@ -803,6 +913,11 @@ export type SoundtrackMaxOrderByAggregateInput = {
   slug?: Prisma.SortOrder
   amazon_url?: Prisma.SortOrder
   amazon_image_url?: Prisma.SortOrder
+  loaded_url?: Prisma.SortOrder
+  loaded_price?: Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrder
+  loaded_currency?: Prisma.SortOrder
+  loaded_price_updated_at?: Prisma.SortOrder
   description?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -828,6 +943,11 @@ export type SoundtrackMinOrderByAggregateInput = {
   slug?: Prisma.SortOrder
   amazon_url?: Prisma.SortOrder
   amazon_image_url?: Prisma.SortOrder
+  loaded_url?: Prisma.SortOrder
+  loaded_price?: Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrder
+  loaded_currency?: Prisma.SortOrder
+  loaded_price_updated_at?: Prisma.SortOrder
   description?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
@@ -839,6 +959,8 @@ export type SoundtrackSumOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   rating_count?: Prisma.SortOrder
   popularity?: Prisma.SortOrder
+  loaded_price?: Prisma.SortOrder
+  loaded_original_price?: Prisma.SortOrder
 }
 
 export type SoundtrackCreatecomposersInput = {
@@ -901,6 +1023,18 @@ export type NullableFloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableDecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 
 
 export type SoundtrackSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -929,6 +1063,11 @@ export type SoundtrackSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   slug?: boolean
   amazon_url?: boolean
   amazon_image_url?: boolean
+  loaded_url?: boolean
+  loaded_price?: boolean
+  loaded_original_price?: boolean
+  loaded_currency?: boolean
+  loaded_price_updated_at?: boolean
   description?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["soundtrack"]>
@@ -959,6 +1098,11 @@ export type SoundtrackSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   slug?: boolean
   amazon_url?: boolean
   amazon_image_url?: boolean
+  loaded_url?: boolean
+  loaded_price?: boolean
+  loaded_original_price?: boolean
+  loaded_currency?: boolean
+  loaded_price_updated_at?: boolean
   description?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["soundtrack"]>
@@ -989,6 +1133,11 @@ export type SoundtrackSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   slug?: boolean
   amazon_url?: boolean
   amazon_image_url?: boolean
+  loaded_url?: boolean
+  loaded_price?: boolean
+  loaded_original_price?: boolean
+  loaded_currency?: boolean
+  loaded_price_updated_at?: boolean
   description?: boolean
   created_at?: boolean
 }, ExtArgs["result"]["soundtrack"]>
@@ -1019,11 +1168,16 @@ export type SoundtrackSelectScalar = {
   slug?: boolean
   amazon_url?: boolean
   amazon_image_url?: boolean
+  loaded_url?: boolean
+  loaded_price?: boolean
+  loaded_original_price?: boolean
+  loaded_currency?: boolean
+  loaded_price_updated_at?: boolean
   description?: boolean
   created_at?: boolean
 }
 
-export type SoundtrackOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "game_title" | "studio" | "composers" | "console" | "release_year" | "cover_image_url" | "cover_image_url_hd" | "youtube_playlist_id" | "youtube_video_id" | "source_type" | "spotify_id" | "spotify_type" | "streaming_links" | "genre_tags" | "theme_tags" | "keyword_tags" | "likes" | "total_likes" | "rating" | "rating_count" | "popularity" | "slug" | "amazon_url" | "amazon_image_url" | "description" | "created_at", ExtArgs["result"]["soundtrack"]>
+export type SoundtrackOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "game_title" | "studio" | "composers" | "console" | "release_year" | "cover_image_url" | "cover_image_url_hd" | "youtube_playlist_id" | "youtube_video_id" | "source_type" | "spotify_id" | "spotify_type" | "streaming_links" | "genre_tags" | "theme_tags" | "keyword_tags" | "likes" | "total_likes" | "rating" | "rating_count" | "popularity" | "slug" | "amazon_url" | "amazon_image_url" | "loaded_url" | "loaded_price" | "loaded_original_price" | "loaded_currency" | "loaded_price_updated_at" | "description" | "created_at", ExtArgs["result"]["soundtrack"]>
 
 export type $SoundtrackPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Soundtrack"
@@ -1054,6 +1208,11 @@ export type $SoundtrackPayload<ExtArgs extends runtime.Types.Extensions.Internal
     slug: string | null
     amazon_url: string | null
     amazon_image_url: string | null
+    loaded_url: string | null
+    loaded_price: runtime.Decimal | null
+    loaded_original_price: runtime.Decimal | null
+    loaded_currency: string | null
+    loaded_price_updated_at: Date | null
     description: string | null
     created_at: Date
   }, ExtArgs["result"]["soundtrack"]>
@@ -1504,6 +1663,11 @@ export interface SoundtrackFieldRefs {
   readonly slug: Prisma.FieldRef<"Soundtrack", 'String'>
   readonly amazon_url: Prisma.FieldRef<"Soundtrack", 'String'>
   readonly amazon_image_url: Prisma.FieldRef<"Soundtrack", 'String'>
+  readonly loaded_url: Prisma.FieldRef<"Soundtrack", 'String'>
+  readonly loaded_price: Prisma.FieldRef<"Soundtrack", 'Decimal'>
+  readonly loaded_original_price: Prisma.FieldRef<"Soundtrack", 'Decimal'>
+  readonly loaded_currency: Prisma.FieldRef<"Soundtrack", 'String'>
+  readonly loaded_price_updated_at: Prisma.FieldRef<"Soundtrack", 'DateTime'>
   readonly description: Prisma.FieldRef<"Soundtrack", 'String'>
   readonly created_at: Prisma.FieldRef<"Soundtrack", 'DateTime'>
 }

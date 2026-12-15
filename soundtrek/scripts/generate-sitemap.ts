@@ -29,29 +29,42 @@ function url(loc: string, lastmod?: string): string {
 async function main() {
   // PostgREST caps a select at 1000 rows, so page through the table —
   // otherwise the sitemap silently stops at the first 1000 soundtracks.
-  const soundtracks: {
-    id: string;
-    slug: string | null;
-    composers: string[] | null;
-    studio: string | null;
-    genre_tags: string[] | null;
-    theme_tags: string[] | null;
-    console: string | null;
-    created_at: string | null;
-  }[] = [];
   const PAGE_SIZE = 1000;
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("soundtracks")
-      .select(
-        "id, slug, composers, studio, genre_tags, theme_tags, console, created_at",
-      )
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    soundtracks.push(...(data ?? []));
-    if (!data || data.length < PAGE_SIZE) break;
+  async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
+    const rows: T[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from(table)
+        .select(columns)
+        .order(columns.split(",")[0].trim())
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) throw error;
+      rows.push(...((data ?? []) as T[]));
+      if (!data || data.length < PAGE_SIZE) break;
+    }
+    return rows;
   }
+
+  const [soundtracks, studios, credits] = await Promise.all([
+    fetchAll<{
+      id: string;
+      slug: string | null;
+      composers: string[] | null;
+      genre_tags: string[] | null;
+      theme_tags: string[] | null;
+      console: string | null;
+      created_at: string | null;
+    }>("soundtracks", "id, slug, composers, genre_tags, theme_tags, console, created_at"),
+    fetchAll<{ id: string; slug: string; parent_id: string | null }>(
+      "studios",
+      "id, slug, parent_id",
+    ),
+    // Developer credits only, matching what studio pages list.
+    fetchAll<{ soundtrack_id: string; studio_id: string; role: string }>(
+      "soundtrack_studios",
+      "soundtrack_id, studio_id, role",
+    ),
+  ]);
 
   const staticUrls = [
     url(`${BASE}/`),
@@ -78,9 +91,25 @@ async function main() {
     const prev = listingDates.get(path);
     if (prev === undefined || day > prev) listingDates.set(path, day);
   }
+  // A studio page lists its divisions' games too, so each credit also dates
+  // every ancestor studio's page.
+  const studioById = new Map(studios.map((s) => [s.id, s]));
+  const createdAt = new Map(soundtracks.map((s) => [s.id, s.created_at]));
+  for (const c of credits) {
+    if (c.role !== "developer") continue;
+    const seen = new Set<string>(); // guards against a parent_id cycle
+    for (
+      let st = studioById.get(c.studio_id);
+      st && !seen.has(st.id);
+      st = st.parent_id ? studioById.get(st.parent_id) : undefined
+    ) {
+      seen.add(st.id);
+      addListing(`/studio/${st.slug}`, createdAt.get(c.soundtrack_id) ?? null);
+    }
+  }
+
   for (const s of soundtracks) {
     for (const c of s.composers ?? []) addListing(`/composer/${toSlug(c)}`, s.created_at);
-    if (s.studio) addListing(`/studio/${toSlug(s.studio)}`, s.created_at);
     for (const t of s.genre_tags ?? []) addListing(`/category/genre/${toSlug(t)}`, s.created_at);
     for (const t of s.theme_tags ?? []) addListing(`/category/theme/${toSlug(t)}`, s.created_at);
     if (s.console) addListing(`/category/console/${toSlug(s.console)}`, s.created_at);

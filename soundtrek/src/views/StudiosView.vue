@@ -3,12 +3,12 @@ import { computed, onMounted } from "vue";
 import { useHead } from "@unhead/vue";
 import { storeToRefs } from "pinia";
 import { RouterLink } from "vue-router";
-import { useSoundtrackStore } from "@/stores/soundtracks";
+import { useStudioStore } from "@/stores/studios";
 import PageHero from "@/components/PageHero.vue";
-import { toSlug } from "@/utils/slug";
+import type { StudioStats } from "@/types/soundtrack";
 
-const store = useSoundtrackStore();
-const { allSoundtracks, loading, error } = storeToRefs(store);
+const store = useStudioStore();
+const { all, loading, error } = storeToRefs(store);
 
 useHead({
   title: "Studios | SoundTrek",
@@ -19,14 +19,33 @@ useHead({
   ],
 });
 
+// Alphabetical list of top-level studios, each followed by its divisions
+// (indented by depth). Counts already include the divisions' soundtracks.
 const studios = computed(() => {
-  const map = new Map<string, number>();
-  for (const s of allSoundtracks.value) {
-    map.set(s.studio, (map.get(s.studio) ?? 0) + 1);
+  const byName = (a: StudioStats, b: StudioStats) => a.name.localeCompare(b.name);
+  const ids = new Set(all.value.map((s) => s.id));
+  const children = new Map<string, StudioStats[]>();
+  const roots: StudioStats[] = [];
+  for (const s of all.value) {
+    // A studio whose parent isn't listed (no soundtracks) is shown as a root.
+    if (s.parent_id && ids.has(s.parent_id)) {
+      if (!children.has(s.parent_id)) children.set(s.parent_id, []);
+      children.get(s.parent_id)!.push(s);
+    } else {
+      roots.push(s);
+    }
   }
-  return [...map.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const rows: { studio: StudioStats; depth: number }[] = [];
+  const seen = new Set<string>();
+  function visit(s: StudioStats, depth: number) {
+    if (seen.has(s.id)) return; // guards against a parent_id cycle
+    seen.add(s.id);
+    rows.push({ studio: s, depth });
+    for (const c of (children.get(s.id) ?? []).sort(byName)) visit(c, depth + 1);
+  }
+  for (const r of roots.sort(byName)) visit(r, 0);
+  return rows;
 });
 
 onMounted(() => store.loadAll());
@@ -45,10 +64,19 @@ onMounted(() => store.loadAll());
       <div v-else-if="error" class="error">{{ error }}</div>
 
       <ul v-else class="studio-list">
-        <li v-for="s in studios" :key="s.name" class="studio-row">
-          <RouterLink :to="`/studio/${toSlug(s.name)}`" class="studio-link">
+        <li
+          v-for="{ studio: s, depth } in studios"
+          :key="s.id"
+          class="studio-row"
+          :class="{ 'studio-row--division': depth > 0 }"
+        >
+          <RouterLink
+            :to="`/studio/${s.slug}`"
+            class="studio-link"
+            :style="depth > 0 ? { paddingLeft: `${0.75 + depth * 1.25}rem` } : undefined"
+          >
             <span class="studio-name">{{ s.name }}</span>
-            <span class="studio-count">{{ s.count }} {{ s.count === 1 ? "OST" : "OSTs" }}</span>
+            <span class="studio-count">{{ s.soundtrack_count }} {{ s.soundtrack_count === 1 ? "OST" : "OSTs" }}</span>
           </RouterLink>
         </li>
       </ul>
@@ -107,6 +135,12 @@ onMounted(() => store.loadAll());
   font-size: 0.95rem;
   font-weight: 500;
   color: var(--text-primary);
+}
+
+.studio-row--division .studio-name {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 .studio-count {

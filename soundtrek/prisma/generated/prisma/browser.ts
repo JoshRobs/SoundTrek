@@ -38,6 +38,21 @@ export type Submission = Prisma.SubmissionModel
  */
 export type Soundtrack = Prisma.SoundtrackModel
 /**
+ * Model Studio
+ * 
+ */
+export type Studio = Prisma.StudioModel
+/**
+ * Model StudioAlias
+ * 
+ */
+export type StudioAlias = Prisma.StudioAliasModel
+/**
+ * Model SoundtrackStudio
+ * 
+ */
+export type SoundtrackStudio = Prisma.SoundtrackStudioModel
+/**
  * Model Track
  * 
  */

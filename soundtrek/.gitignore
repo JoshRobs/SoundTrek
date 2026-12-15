@@ -21,6 +21,8 @@ dist-ssr
 
 # Ingestion script progress (local state, not shareable)
 scripts/.progress.json
+# Studio enrichment's parent suggestions, regenerated on each run for review
+scripts/.studio-parent-suggestions.txt
 
 # Wrangler local dev state — KV cache (incl. API tokens), build output
 .wrangler/

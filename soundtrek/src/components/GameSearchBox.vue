@@ -5,6 +5,7 @@ import { storeToRefs } from "pinia";
 import { supabase } from "@/lib/supabase";
 import { useComposerStore } from "@/stores/composers";
 import { toSlug } from "@/utils/slug";
+import type { SearchSelection } from "@/utils/searchSelection";
 import AppIcon from "@/components/AppIcon.vue";
 import type { Soundtrack } from "@/types/soundtrack";
 
@@ -15,13 +16,7 @@ const props = withDefaults(
     compact: false,
   },
 );
-const emit = defineEmits<{
-  select: [
-    result:
-      | { type: "soundtrack"; id: string }
-      | { type: "composer"; slug: string },
-  ];
-}>();
+const emit = defineEmits<{ select: [result: SearchSelection] }>();
 
 const router = useRouter();
 const composerStore = useComposerStore();
@@ -40,7 +35,42 @@ function normalize(s: string) {
 
 type SearchResult =
   | { kind: "soundtrack"; s: Soundtrack }
-  | { kind: "composer"; name: string; slug: string; count: number };
+  | { kind: "composer"; name: string; slug: string; count: number }
+  | {
+      kind: "studio";
+      name: string;
+      slug: string;
+      count: number;
+      parentName: string | null;
+      logoUrl: string | null;
+    };
+
+interface StudioSearchRow {
+  slug: string;
+  name: string;
+  parent_name: string | null;
+  logo_url: string | null;
+  soundtrack_count: number;
+}
+
+const MAX_RESULTS = 8;
+// Slots kept for composer/studio matches so they aren't crowded out by the
+// (up to 20) game-title matches.
+const ENTITY_SLOTS = 3;
+
+// Alternates composers and studios so neither crowds out the other.
+function interleave<T>(a: T[], b: T[]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
+  }
+  return out;
+}
+
+function resultKey(r: SearchResult): string {
+  return r.kind === "soundtrack" ? r.s.id : `${r.kind}-${r.slug}`;
+}
 
 function titleScore(title: string, q: string): number {
   const t = normalize(title);
@@ -63,9 +93,10 @@ async function runSearch(raw: string) {
     return;
   }
 
-  const [{ data: soundtracks }, { data: composers }] = await Promise.all([
+  const [{ data: soundtracks }, { data: composers }, { data: studios }] = await Promise.all([
     supabase.rpc("search_soundtracks", { q: raw.trim(), p_limit: 20 }),
     supabase.rpc("search_composers", { q: raw.trim(), p_limit: 5 }),
+    supabase.rpc("search_studios", { q: raw.trim(), p_limit: 5 }),
   ]);
 
   // Bail if the query changed while these requests were in flight
@@ -80,7 +111,18 @@ async function runSearch(raw: string) {
     (composers as { name: string; count: number }[]) ?? []
   ).map(({ name, count }) => ({ kind: "composer", name, slug: toSlug(name), count: Number(count) }));
 
-  results.value = [...sortedTitleMatches, ...composerResults].slice(0, 8);
+  const studioResults: SearchResult[] = ((studios as StudioSearchRow[]) ?? []).map((s) => ({
+    kind: "studio",
+    name: s.name,
+    slug: s.slug,
+    count: Number(s.soundtrack_count),
+    parentName: s.parent_name,
+    logoUrl: s.logo_url,
+  }));
+
+  const entities = interleave(composerResults, studioResults);
+  const titleSlots = MAX_RESULTS - Math.min(entities.length, ENTITY_SLOTS);
+  results.value = [...sortedTitleMatches.slice(0, titleSlots), ...entities].slice(0, MAX_RESULTS);
   searching.value = false;
 }
 
@@ -116,6 +158,7 @@ function select(r: SearchResult) {
   query.value = "";
   dropdownOpen.value = false;
   if (r.kind === "composer") emit("select", { type: "composer", slug: r.slug });
+  else if (r.kind === "studio") emit("select", { type: "studio", slug: r.slug });
   else emit("select", { type: "soundtrack", id: r.s.slug ?? r.s.id });
 }
 
@@ -203,7 +246,7 @@ onUnmounted(() => {
         v-model="query"
         class="search-input"
         type="text"
-        placeholder="Search games or composers…"
+        placeholder="Search games, composers or studios…"
         autocomplete="off"
         spellcheck="false"
         @focus="onFocus"
@@ -235,7 +278,7 @@ onUnmounted(() => {
         <template v-else>
           <li
             v-for="(r, i) in results"
-            :key="r.kind === 'composer' ? `composer-${r.slug}` : r.s.id"
+            :key="resultKey(r)"
             class="dropdown-item"
             :class="{ active: i === activeIdx }"
             role="option"
@@ -266,6 +309,29 @@ onUnmounted(() => {
               <div class="item-info">
                 <span class="item-title">{{ r.name }}</span>
                 <span class="item-meta">Composer · {{ r.count }} {{ r.count === 1 ? 'soundtrack' : 'soundtracks' }}</span>
+              </div>
+            </template>
+            <template v-else-if="r.kind === 'studio'">
+              <div class="item-thumb item-thumb--studio">
+                <img v-if="r.logoUrl" :src="r.logoUrl" :alt="r.name" />
+                <svg
+                  v-else
+                  class="thumb-fallback thumb-fallback--studio"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01" />
+                </svg>
+              </div>
+              <div class="item-info">
+                <span class="item-title">{{ r.name }}</span>
+                <span class="item-meta">Studio<template v-if="r.parentName"> · {{ r.parentName }}</template> · {{ r.count }} {{ r.count === 1 ? 'soundtrack' : 'soundtracks' }}</span>
               </div>
             </template>
             <template v-else>
@@ -432,6 +498,21 @@ onUnmounted(() => {
 }
 
 .thumb-fallback--composer {
+  color: var(--text-muted);
+}
+
+/* Light tile, as on the studio page: IGDB logos are mostly dark artwork on
+   transparency and vanish on the dark thumbnail background. */
+.item-thumb--studio:has(img) {
+  background: #f4f4f5;
+}
+
+.item-thumb--studio img {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.thumb-fallback--studio {
   color: var(--text-muted);
 }
 
