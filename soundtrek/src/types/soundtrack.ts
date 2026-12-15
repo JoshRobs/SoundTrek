@@ -76,6 +76,10 @@ export interface Studio {
   websites: StudioWebsite[]
   created_at: string
   enriched_at: string | null
+  // Set when edited in the admin; enrichment then only fills empty fields.
+  edited_at: string | null
+  // 'igdb' when the description is IGDB's own text (credited on the page).
+  description_source: 'igdb' | null
 }
 
 // A row of the studio_stats view: counts roll up the studio's divisions

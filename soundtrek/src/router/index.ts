@@ -38,6 +38,7 @@ import AdminComposers from "@/views/admin/AdminComposers.vue";
 import AdminLinks from "@/views/admin/AdminLinks.vue";
 import AdminComposerBios from "@/views/admin/AdminComposerBios.vue";
 import AdminBuyLinks from "@/views/admin/AdminBuyLinks.vue";
+import AdminStudios from "@/views/admin/AdminStudios.vue";
 import NotFoundView from "@/views/NotFoundView.vue";
 
 export const routes: RouteRecordRaw[] = [
@@ -77,6 +78,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "composers",       component: AdminComposers },
       { path: "links",           component: AdminLinks },
       { path: "composer-bios",   component: AdminComposerBios },
+      { path: "studios",         component: AdminStudios },
       { path: "buy-links",       component: AdminBuyLinks },
       { path: "amazon",          redirect: "/admin/buy-links" },
     ],

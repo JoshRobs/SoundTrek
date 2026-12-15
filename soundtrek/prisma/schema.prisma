@@ -95,6 +95,10 @@ model Studio {
   created_at   DateTime @default(now()) @db.Timestamptz(6)
   // Set by scripts/enrich-studios.ts (migration 017); NULL = not yet matched.
   enriched_at  DateTime? @db.Timestamptz(6)
+  // Set by admin_save_studio (migration 019); enrichment then only fills gaps.
+  edited_at    DateTime? @db.Timestamptz(6)
+  // 'igdb' when the description is IGDB's (credited on the page); NULL = hand-written.
+  description_source String?
 
   @@index([parent_id])
   @@map("studios")

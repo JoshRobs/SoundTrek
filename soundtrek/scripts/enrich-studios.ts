@@ -3,7 +3,8 @@
  *
  * Fills each studio's page details (igdb_id, description, logo_url, country,
  * founded_year, status, websites) from its IGDB company record and stamps
- * enriched_at.
+ * enriched_at. Studios edited in the admin (edited_at set) keep their values;
+ * IGDB only fills their empty fields.
  *
  * Matching: a studio's existing igdb_id if set (use this to fix a bad or
  * missing match by hand), else its entry in IGDB_ID_OVERRIDES, else IGDB's
@@ -66,6 +67,14 @@ interface StudioRow {
   parent_id: string | null;
   igdb_id: number | null;
   enriched_at: string | null;
+  edited_at: string | null;
+  description: string | null;
+  description_source: string | null;
+  logo_url: string | null;
+  country: string | null;
+  founded_year: number | null;
+  status: string | null;
+  websites: { type: string; url: string }[];
 }
 
 interface IGDBCompany {
@@ -326,11 +335,7 @@ function toColumns(studio: StudioRow, c: IGDBCompany) {
     }
   }
 
-  return {
-    id: studio.id,
-    slug: studio.slug,
-    name: studio.name, // keep our display name; IGDB's may differ in case/suffix
-    igdb_id: c.id,
+  const fromIgdb = {
     description: c.description?.trim() || null,
     logo_url: c.logo?.image_id
       ? `https://images.igdb.com/igdb/image/upload/t_logo_med/${c.logo.image_id}.png`
@@ -339,6 +344,36 @@ function toColumns(studio: StudioRow, c: IGDBCompany) {
     founded_year: foundedYear,
     status,
     websites: [...websites.values()],
+  };
+
+  // A studio edited in the admin keeps its values; IGDB only fills the gaps.
+  const keepEdits = studio.edited_at != null;
+  const pick = <K extends keyof typeof fromIgdb>(key: K): (typeof fromIgdb)[K] => {
+    const ours = studio[key] as (typeof fromIgdb)[K];
+    const empty = ours == null || (Array.isArray(ours) && ours.length === 0);
+    return keepEdits && !empty ? ours : fromIgdb[key];
+  };
+
+  const description = pick("description");
+  const keptOurDescription = keepEdits && studio.description != null;
+
+  return {
+    id: studio.id,
+    slug: studio.slug,
+    name: studio.name, // keep our display name; IGDB's may differ in case/suffix
+    igdb_id: c.id,
+    description,
+    // The studio page credits IGDB only under IGDB's own text.
+    description_source: keptOurDescription
+      ? studio.description_source
+      : description
+        ? "igdb"
+        : null,
+    logo_url: pick("logo_url"),
+    country: pick("country"),
+    founded_year: pick("founded_year"),
+    status: pick("status"),
+    websites: pick("websites"),
     enriched_at: new Date().toISOString(),
   };
 }
@@ -351,7 +386,10 @@ async function loadStudios(): Promise<StudioRow[]> {
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("studios")
-      .select("id, slug, name, parent_id, igdb_id, enriched_at")
+      .select(
+        "id, slug, name, parent_id, igdb_id, enriched_at, edited_at, " +
+          "description, description_source, logo_url, country, founded_year, status, websites",
+      )
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;

@@ -166,7 +166,9 @@ export const StudioScalarFieldEnum = {
   status: 'status',
   websites: 'websites',
   created_at: 'created_at',
-  enriched_at: 'enriched_at'
+  enriched_at: 'enriched_at',
+  edited_at: 'edited_at',
+  description_source: 'description_source'
 } as const
 
 export type StudioScalarFieldEnum = (typeof StudioScalarFieldEnum)[keyof typeof StudioScalarFieldEnum]

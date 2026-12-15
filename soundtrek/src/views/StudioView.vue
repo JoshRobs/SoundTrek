@@ -10,6 +10,11 @@ import PageHero from "@/components/PageHero.vue";
 import SoundtrackBrowser from "@/components/SoundtrackBrowser.vue";
 import type { Soundtrack, Studio, StudioStats } from "@/types/soundtrack";
 import { usePrerenderedState } from "@/composables/usePrerenderedState";
+import {
+  STUDIO_LINK_LABELS,
+  STUDIO_LINK_ORDER,
+  STUDIO_STATUS_LABELS,
+} from "@/utils/studioLinks";
 
 type StudioLink = Pick<StudioStats, "slug" | "name" | "soundtrack_count">;
 
@@ -168,14 +173,8 @@ const countryName = computed(() => {
   }
 });
 
-// Only non-default statuses are stored (IGDB marks everything "active").
-const STATUS_LABELS: Record<string, string> = {
-  defunct: "Defunct",
-  merged: "Merged",
-  renamed: "Renamed",
-};
 const statusLabel = computed(() =>
-  studio.value?.status ? (STATUS_LABELS[studio.value.status] ?? null) : null,
+  studio.value?.status ? (STUDIO_STATUS_LABELS[studio.value.status] ?? null) : null,
 );
 
 const hasFacts = computed(
@@ -188,27 +187,6 @@ const hasFacts = computed(
 
 // ── Links ───────────────────────────────────────────────────────────────────
 
-const LINK_LABELS: Record<string, string> = {
-  official: "Official site",
-  wikipedia: "Wikipedia",
-  archive: "Archived site",
-  wiki: "Fan wiki",
-  twitter: "X / Twitter",
-  bluesky: "Bluesky",
-  facebook: "Facebook",
-  instagram: "Instagram",
-  youtube: "YouTube",
-  twitch: "Twitch",
-  discord: "Discord",
-  reddit: "Reddit",
-  linkedin: "LinkedIn",
-  steam: "Steam",
-  itch: "itch.io",
-  gog: "GOG",
-  epic: "Epic Games Store",
-};
-const LINK_ORDER = Object.keys(LINK_LABELS);
-
 const links = computed(() => {
   const all = (studio.value?.websites ?? []).filter((w) => /^https?:\/\//i.test(w.url));
   // Several official URLs are common (old domains, regional sites); label
@@ -216,11 +194,11 @@ const links = computed(() => {
   const officialCount = all.filter((w) => w.type === "official").length;
   return all
     .map((w) => {
-      let label = LINK_LABELS[w.type] ?? w.type.replace(/-/g, " ");
+      let label = STUDIO_LINK_LABELS[w.type] ?? w.type.replace(/-/g, " ");
       if (w.type === "official" && officialCount > 1) {
         label = new URL(w.url).hostname.replace(/^www\./, "");
       }
-      return { url: w.url, label, rank: LINK_ORDER.indexOf(w.type) };
+      return { url: w.url, label, rank: STUDIO_LINK_ORDER.indexOf(w.type) };
     })
     .sort((a, b) => (a.rank === -1 ? 99 : a.rank) - (b.rank === -1 ? 99 : b.rank));
 });
@@ -401,7 +379,10 @@ useHead(computed(() => {
             class="description"
             :class="{ clamped: !descriptionExpanded }"
           >{{ description }}</p>
-          <div class="about-footer">
+          <div
+            v-if="descriptionLong || studio?.description_source === 'igdb'"
+            class="about-footer"
+          >
             <button
               v-if="descriptionLong"
               type="button"
@@ -412,7 +393,7 @@ useHead(computed(() => {
             >
               {{ descriptionExpanded ? "Show less" : "Show more" }}
             </button>
-            <span class="source">Source: <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></span>
+            <span v-if="studio?.description_source === 'igdb'" class="source">Source: <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></span>
           </div>
         </div>
 
