@@ -48,6 +48,7 @@ export type StudioMinAggregateOutputType = {
   founded_year: number | null
   status: string | null
   created_at: Date | null
+  enriched_at: Date | null
 }
 
 export type StudioMaxAggregateOutputType = {
@@ -62,6 +63,7 @@ export type StudioMaxAggregateOutputType = {
   founded_year: number | null
   status: string | null
   created_at: Date | null
+  enriched_at: Date | null
 }
 
 export type StudioCountAggregateOutputType = {
@@ -77,6 +79,7 @@ export type StudioCountAggregateOutputType = {
   status: number
   websites: number
   created_at: number
+  enriched_at: number
   _all: number
 }
 
@@ -103,6 +106,7 @@ export type StudioMinAggregateInputType = {
   founded_year?: true
   status?: true
   created_at?: true
+  enriched_at?: true
 }
 
 export type StudioMaxAggregateInputType = {
@@ -117,6 +121,7 @@ export type StudioMaxAggregateInputType = {
   founded_year?: true
   status?: true
   created_at?: true
+  enriched_at?: true
 }
 
 export type StudioCountAggregateInputType = {
@@ -132,6 +137,7 @@ export type StudioCountAggregateInputType = {
   status?: true
   websites?: true
   created_at?: true
+  enriched_at?: true
   _all?: true
 }
 
@@ -234,6 +240,7 @@ export type StudioGroupByOutputType = {
   status: string | null
   websites: runtime.JsonValue
   created_at: Date
+  enriched_at: Date | null
   _count: StudioCountAggregateOutputType | null
   _avg: StudioAvgAggregateOutputType | null
   _sum: StudioSumAggregateOutputType | null
@@ -272,6 +279,7 @@ export type StudioWhereInput = {
   status?: Prisma.StringNullableFilter<"Studio"> | string | null
   websites?: Prisma.JsonFilter<"Studio">
   created_at?: Prisma.DateTimeFilter<"Studio"> | Date | string
+  enriched_at?: Prisma.DateTimeNullableFilter<"Studio"> | Date | string | null
 }
 
 export type StudioOrderByWithRelationInput = {
@@ -287,6 +295,7 @@ export type StudioOrderByWithRelationInput = {
   status?: Prisma.SortOrderInput | Prisma.SortOrder
   websites?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  enriched_at?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type StudioWhereUniqueInput = Prisma.AtLeast<{
@@ -305,6 +314,7 @@ export type StudioWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.StringNullableFilter<"Studio"> | string | null
   websites?: Prisma.JsonFilter<"Studio">
   created_at?: Prisma.DateTimeFilter<"Studio"> | Date | string
+  enriched_at?: Prisma.DateTimeNullableFilter<"Studio"> | Date | string | null
 }, "id" | "slug" | "igdb_id">
 
 export type StudioOrderByWithAggregationInput = {
@@ -320,6 +330,7 @@ export type StudioOrderByWithAggregationInput = {
   status?: Prisma.SortOrderInput | Prisma.SortOrder
   websites?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  enriched_at?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.StudioCountOrderByAggregateInput
   _avg?: Prisma.StudioAvgOrderByAggregateInput
   _max?: Prisma.StudioMaxOrderByAggregateInput
@@ -343,6 +354,7 @@ export type StudioScalarWhereWithAggregatesInput = {
   status?: Prisma.StringNullableWithAggregatesFilter<"Studio"> | string | null
   websites?: Prisma.JsonWithAggregatesFilter<"Studio">
   created_at?: Prisma.DateTimeWithAggregatesFilter<"Studio"> | Date | string
+  enriched_at?: Prisma.DateTimeNullableWithAggregatesFilter<"Studio"> | Date | string | null
 }
 
 export type StudioCreateInput = {
@@ -358,6 +370,7 @@ export type StudioCreateInput = {
   status?: string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Date | string
+  enriched_at?: Date | string | null
 }
 
 export type StudioUncheckedCreateInput = {
@@ -373,6 +386,7 @@ export type StudioUncheckedCreateInput = {
   status?: string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Date | string
+  enriched_at?: Date | string | null
 }
 
 export type StudioUpdateInput = {
@@ -388,6 +402,7 @@ export type StudioUpdateInput = {
   status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enriched_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type StudioUncheckedUpdateInput = {
@@ -403,6 +418,7 @@ export type StudioUncheckedUpdateInput = {
   status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enriched_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type StudioCreateManyInput = {
@@ -418,6 +434,7 @@ export type StudioCreateManyInput = {
   status?: string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Date | string
+  enriched_at?: Date | string | null
 }
 
 export type StudioUpdateManyMutationInput = {
@@ -433,6 +450,7 @@ export type StudioUpdateManyMutationInput = {
   status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enriched_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type StudioUncheckedUpdateManyInput = {
@@ -448,6 +466,7 @@ export type StudioUncheckedUpdateManyInput = {
   status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   websites?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enriched_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type StudioCountOrderByAggregateInput = {
@@ -463,6 +482,7 @@ export type StudioCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   websites?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  enriched_at?: Prisma.SortOrder
 }
 
 export type StudioAvgOrderByAggregateInput = {
@@ -482,6 +502,7 @@ export type StudioMaxOrderByAggregateInput = {
   founded_year?: Prisma.SortOrder
   status?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  enriched_at?: Prisma.SortOrder
 }
 
 export type StudioMinOrderByAggregateInput = {
@@ -496,6 +517,7 @@ export type StudioMinOrderByAggregateInput = {
   founded_year?: Prisma.SortOrder
   status?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  enriched_at?: Prisma.SortOrder
 }
 
 export type StudioSumOrderByAggregateInput = {
@@ -518,6 +540,7 @@ export type StudioSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   status?: boolean
   websites?: boolean
   created_at?: boolean
+  enriched_at?: boolean
 }, ExtArgs["result"]["studio"]>
 
 export type StudioSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -533,6 +556,7 @@ export type StudioSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   status?: boolean
   websites?: boolean
   created_at?: boolean
+  enriched_at?: boolean
 }, ExtArgs["result"]["studio"]>
 
 export type StudioSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -548,6 +572,7 @@ export type StudioSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   status?: boolean
   websites?: boolean
   created_at?: boolean
+  enriched_at?: boolean
 }, ExtArgs["result"]["studio"]>
 
 export type StudioSelectScalar = {
@@ -563,9 +588,10 @@ export type StudioSelectScalar = {
   status?: boolean
   websites?: boolean
   created_at?: boolean
+  enriched_at?: boolean
 }
 
-export type StudioOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "parent_id" | "igdb_id" | "description" | "logo_url" | "country" | "founded_year" | "status" | "websites" | "created_at", ExtArgs["result"]["studio"]>
+export type StudioOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "parent_id" | "igdb_id" | "description" | "logo_url" | "country" | "founded_year" | "status" | "websites" | "created_at" | "enriched_at", ExtArgs["result"]["studio"]>
 
 export type $StudioPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Studio"
@@ -583,6 +609,7 @@ export type $StudioPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     status: string | null
     websites: runtime.JsonValue
     created_at: Date
+    enriched_at: Date | null
   }, ExtArgs["result"]["studio"]>
   composites: {}
 }
@@ -1018,6 +1045,7 @@ export interface StudioFieldRefs {
   readonly status: Prisma.FieldRef<"Studio", 'String'>
   readonly websites: Prisma.FieldRef<"Studio", 'Json'>
   readonly created_at: Prisma.FieldRef<"Studio", 'DateTime'>
+  readonly enriched_at: Prisma.FieldRef<"Studio", 'DateTime'>
 }
     
 

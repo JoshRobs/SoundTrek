@@ -93,6 +93,8 @@ model Studio {
   status       String?
   websites     Json     @default("[]")
   created_at   DateTime @default(now()) @db.Timestamptz(6)
+  // Set by scripts/enrich-studios.ts (migration 017); NULL = not yet matched.
+  enriched_at  DateTime? @db.Timestamptz(6)
 
   @@index([parent_id])
   @@map("studios")
