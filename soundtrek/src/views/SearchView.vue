@@ -388,6 +388,12 @@ const hasResults = computed(
   border-radius: 10px;
 }
 
+/* Light tile, as on the studio page: IGDB logos are mostly dark artwork on
+   transparency and vanish on the dark background. */
+.entity-avatar--studio:has(img) {
+  background: #f4f4f5;
+}
+
 .entity-avatar--studio img {
   object-fit: contain;
   padding: 6px;

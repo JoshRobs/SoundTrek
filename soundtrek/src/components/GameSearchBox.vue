@@ -501,6 +501,12 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 
+/* Light tile, as on the studio page: IGDB logos are mostly dark artwork on
+   transparency and vanish on the dark thumbnail background. */
+.item-thumb--studio:has(img) {
+  background: #f4f4f5;
+}
+
 .item-thumb--studio img {
   object-fit: contain;
   padding: 6px;

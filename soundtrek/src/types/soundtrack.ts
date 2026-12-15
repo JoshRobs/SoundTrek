@@ -75,6 +75,7 @@ export interface Studio {
   status: 'active' | 'defunct' | 'merged' | 'renamed' | null
   websites: StudioWebsite[]
   created_at: string
+  enriched_at: string | null
 }
 
 // A row of the studio_stats view: counts roll up the studio's divisions
