@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
 import { resolve } from "path";
+import { GAMES } from "./src/games/catalog";
 
 function toSlug(name: string): string {
   return name
@@ -88,11 +89,16 @@ export default defineConfig({
       }
       const categoryPaths = [...new Set(categoryEntries)];
 
+      // Each game's page ships its chrome and rules as HTML; the puzzle itself
+      // mounts client-side (it depends on the player's date).
+      const gamePaths = GAMES.filter((g) => g.status !== "soon").map((g) => `/games/${g.id}`);
+
       // /discover is only a redirect now (router + _redirects); prerendering
       // it would write a copy of the catalog page under the old URL.
       const staticPaths = paths.filter((p) => !p.includes(":") && p !== "/discover");
       return [
         ...staticPaths,
+        ...gamePaths,
         ...soundtrackPaths,
         ...composerPaths,
         ...studioPaths,

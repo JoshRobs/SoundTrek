@@ -8,7 +8,14 @@ declare namespace YT {
     previousVideo(): void
     playVideoAt(index: number): void
     loadVideoById(videoId: string): void
+    loadVideoById(opts: { videoId: string; startSeconds?: number }): void
+    cueVideoById(opts: { videoId: string; startSeconds?: number }): void
+    cuePlaylist(opts: { list: string; listType?: string; index?: number; startSeconds?: number }): void
     seekTo(seconds: number, allowSeekAhead: boolean): void
+    getCurrentTime(): number
+    getDuration(): number
+    mute(): void
+    unMute(): void
     getPlaylistIndex(): number
     getPlayerState(): number
     destroy(): void
@@ -23,10 +30,16 @@ declare namespace YT {
       list?: string
       listType?: string
       rel?: 0 | 1
+      controls?: 0 | 1
+      disablekb?: 0 | 1
+      fs?: 0 | 1
+      playsinline?: 0 | 1
+      iv_load_policy?: 1 | 3
     }
     events?: {
       onReady?: (e: { target: Player }) => void
       onStateChange?: (e: { target: Player; data: number }) => void
+      onError?: (e: { target: Player; data: number }) => void
     }
   }
 }

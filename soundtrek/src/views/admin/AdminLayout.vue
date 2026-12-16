@@ -21,6 +21,7 @@ const navItems = [
   { label: "Composer Bios",   path: "/admin/composer-bios" },
   { label: "Studios",         path: "/admin/studios" },
   { label: "Buy Links",       path: "/admin/buy-links" },
+  { label: "Games",           path: "/admin/games" },
 ];
 
 const currentLabel = computed(

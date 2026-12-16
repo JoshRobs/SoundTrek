@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { useIsMobile } from "@/composables/useIsMobile";
 import { useRandomSoundtrack } from "@/composables/useRandomSoundtrack";
@@ -10,6 +10,9 @@ import GameSearchBox from "./GameSearchBox.vue";
 import { searchSelectionPath, type SearchSelection } from "@/utils/searchSelection";
 import MobileDrawer from "./MobileDrawer.vue";
 import AppIcon from "@/components/AppIcon.vue";
+import { FLAGSHIP_GAME } from "@/games/catalog";
+import { localDateKey } from "@/games/daily";
+import { useGameResults } from "@/games/results";
 
 const router = useRouter();
 const { isMobile } = useIsMobile();
@@ -17,6 +20,15 @@ const { goToRandomSoundtrack } = useRandomSoundtrack();
 const { user, signOut } = useAuth();
 const drawerOpen = ref(false);
 const menuOpen = ref(false);
+
+// A dot on "Games" until today's flagship puzzle is done. Browser-only: the
+// date is the player's own.
+const { results: gameResults } = useGameResults();
+const todayKey = ref<string | null>(null);
+onMounted(() => (todayKey.value = localDateKey()));
+const flagshipPending = computed(
+  () => !!todayKey.value && !gameResults.value[FLAGSHIP_GAME.id]?.[todayKey.value],
+);
 
 function onSearchSelect(result: SearchSelection) {
   router.push(searchSelectionPath(result));
@@ -59,6 +71,14 @@ function onAvatarBlur(e: FocusEvent) {
       <div class="header-center">
         <ExploreMenu />
         <RouterLink to="/catalog" class="nav-link">Catalog</RouterLink>
+        <RouterLink to="/games" class="nav-link games-link">
+          Games
+          <span
+            v-if="flagshipPending"
+            class="games-dot"
+            :title="`Today's ${FLAGSHIP_GAME.name} is waiting`"
+          />
+        </RouterLink>
         <RouterLink to="/browse-collections" class="nav-link"
           >Browse Collections</RouterLink
         >
@@ -291,6 +311,21 @@ function onAvatarBlur(e: FocusEvent) {
 .nav-link.router-link-active {
   color: var(--text-primary);
   background: var(--surface-2);
+}
+
+.games-link {
+  position: relative;
+}
+
+.games-dot {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 .sign-in-link {

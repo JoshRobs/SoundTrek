@@ -30,6 +30,14 @@ like, review, and organise into your own collections.
 - Public/private collections of soundtracks _and_ individual tracks, browsable by everyone
 - Admin area for adding/editing soundtracks, composer bios, links and Amazon cards
 
+**Daily games** (`/games`)
+
+- **Earshot** (flagship) — name the game from a soundtrack clip that grows with each miss
+- **Low Res** — guess the game from pixelated cover art · **Credits Roll** — match composers
+  to games · **Chronology** — sort five OSTs by release year
+- Streaks and stats (synced to your account when signed in), share grids, community
+  solve rates, first-party per-game analytics and a puzzle schedule in the admin
+
 **SEO**
 
 - Statically pre-rendered with `vite-ssg` — every soundtrack, composer and category page
@@ -171,7 +179,8 @@ npx prisma generate
 ```
 
 Core tables: `soundtracks`, `composers`, `tracks`, `user_likes`, `collections`,
-`collection_items`, `submissions`, `contact_messages`.
+`collection_items`, `submissions`, `contact_messages`. Daily games (migration `021`):
+`daily_puzzles`, `game_results`, `game_events`.
 
 Two things worth knowing before you touch the schema:
 
@@ -206,6 +215,33 @@ prisma/           schema + config
 workers/
   youtube-proxy/  Cloudflare Worker
 ```
+
+**Daily games.** Everything lives in [src/games/](src/games/):
+
+- [catalog.ts](src/games/catalog.ts) lists the games as plain data — the hub, header badge,
+  prerendered routes, sitemap and admin all read it. [registry.ts](src/games/registry.ts)
+  maps each to its (lazy-loaded) component and admin preview.
+- Puzzles need no server: each game's `puzzle.ts` builds the day's puzzle from the catalog
+  with seeded randomness ([daily.ts](src/games/daily.ts)). Picks use rendezvous hashing and
+  pools are cut off by `created_at`, so every player gets the same puzzle even while the
+  catalog changes; single-answer games don't repeat within a 56-day season. A row in
+  `daily_puzzles` overrides a day (Admin → Games → schedule).
+- [session.ts](src/games/session.ts) is the contract between the page and a game:
+  `useGameSession()` gives `start()`, `track()` and `complete()`. The page handles results,
+  stats, sharing and the countdown for every game.
+- Results follow the likes/listens pattern ([results.ts](src/games/results.ts)): localStorage
+  for guests, pushed into `game_results` on sign-in.
+- **Archive** (signed-in only): `/games/<id>/archive` lists past days; a day opens as
+  `/games/<id>?date=YYYY-MM-DD`, which shows guests a sign-in prompt. Archive plays are stored
+  with `archive = true` and count toward stats but never streaks. This gate is in the UI
+  only: puzzles are built client-side, so it's a feature boundary, not a secret.
+- Analytics ([analytics.ts](src/games/analytics.ts)) batch events into `game_events` with
+  `fetch(…, { keepalive: true })`; off in dev unless `VITE_GAME_ANALYTICS_DEV=true`.
+  Funnel: `view → start → complete → share`, plus `answer_play`/`answer_open` (did the
+  game send someone to the music?).
+
+To add a game: add it to `catalog.ts`, build `src/games/<id>/` (a component using
+`useGameSession()` and a `puzzle.ts`), and register it in `registry.ts`.
 
 **Player architecture.** Two layers, deliberately: [stores/queue.ts](src/stores/queue.ts)
 is the _item_ queue (an ordered list of albums and tracks — what a collection seeds), and

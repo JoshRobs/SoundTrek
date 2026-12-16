@@ -7,6 +7,7 @@ import { usePlayerStore } from "@/stores/player";
 import { useQueueStore } from "@/stores/queue";
 import { cleanTracklistTitles } from "@/utils/trackTitle";
 import { isBlockedVideo } from "@/utils/blockedVideos";
+import { loadYTApi } from "@/lib/youtubeIframeApi";
 
 interface SpotifyEmbedControls {
   play: () => void;
@@ -19,29 +20,6 @@ interface ProxyPlaylistItem {
   videoId: string;
   title: string;
   unavailable: boolean;
-}
-
-// ── YT IFrame API singleton loader ──────────────────────────────────────────
-let ytApiReady = false;
-const ytReadyCallbacks: (() => void)[] = [];
-
-function loadYTApi(): Promise<void> {
-  return new Promise((resolve) => {
-    if (ytApiReady) {
-      resolve();
-      return;
-    }
-    ytReadyCallbacks.push(resolve);
-    if (document.querySelector('script[src*="youtube.com/iframe_api"]')) return;
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(tag);
-    window.onYouTubeIframeAPIReady = () => {
-      ytApiReady = true;
-      ytReadyCallbacks.forEach((cb) => cb());
-      ytReadyCallbacks.length = 0;
-    };
-  });
 }
 
 export function usePlayerControls(
@@ -70,6 +48,7 @@ export function usePlayerControls(
     pendingVideoId,
     seekRequestIndex,
     seekRequestSeq,
+    pauseRequestSeq,
   } = storeToRefs(usePlayerStore());
   // Item-level queue. When active, reaching the end of the current item's track
   // queue advances to the next item instead of stopping, and prev/next cross
@@ -509,6 +488,11 @@ export function usePlayerControls(
   // player reinit. customQueueActive is already true when this fires.
   watch(seekRequestSeq, () => {
     playTrackAt(seekRequestIndex.value);
+  });
+
+  // requestPause() from outside the player — pause if anything is playing.
+  watch(pauseRequestSeq, () => {
+    if (isPlaying.value) togglePlay();
   });
 
   // playRequestId, not nowPlaying, drives re-init: nowPlaying is derived from

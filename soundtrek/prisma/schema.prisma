@@ -219,3 +219,56 @@ model CollectionItem {
 
   @@map("collection_items")
 }
+
+// ── Daily games (migration 021) ──────────────────────────────────────────────
+// The games live in src/games/; game_id is a slug from src/games/catalog.ts
+// (there is no games table — the catalog in code is the source of truth).
+
+// A hand-picked puzzle replacing the generated one for (game, date). payload is
+// the game's own override shape (see each game's puzzle.ts).
+model DailyPuzzle {
+  game_id     String
+  puzzle_date DateTime @db.Date
+  payload     Json     @default("{}")
+  note        String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([game_id, puzzle_date])
+  @@map("daily_puzzles")
+}
+
+// A signed-in player's finished puzzle. Anonymous players keep these in
+// localStorage and push them up on sign-in (src/games/results.ts).
+model GameResult {
+  user_id      String   @db.Uuid
+  game_id      String
+  puzzle_date  DateTime @db.Date
+  won          Boolean
+  score        Int
+  detail       Json     @default("{}")
+  // Played after its day, from the archive — doesn't count toward streaks.
+  archive      Boolean  @default(false)
+  completed_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([user_id, game_id, puzzle_date])
+  @@index([game_id, puzzle_date], map: "game_results_game_date")
+  @@map("game_results")
+}
+
+// First-party per-game analytics; insert-only for the public, read through the
+// admin_game_* functions. session_id is a random per-browser id.
+model GameEvent {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  game_id     String
+  event       String
+  puzzle_date DateTime? @db.Date
+  session_id  String
+  user_id     String?   @default(dbgenerated("auth.uid()")) @db.Uuid
+  props       Json      @default("{}")
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([game_id, created_at], map: "game_events_game_time")
+  @@index([game_id, puzzle_date, event], map: "game_events_puzzle")
+  @@map("game_events")
+}

@@ -25,6 +25,9 @@ import PrivacyView from "@/views/PrivacyView.vue";
 import TermsView from "@/views/TermsView.vue";
 import AboutView from "@/views/AboutView.vue";
 import SearchView from "@/views/SearchView.vue";
+import GamesView from "@/views/GamesView.vue";
+import GameView from "@/views/GameView.vue";
+import GameArchiveView from "@/views/GameArchiveView.vue";
 import LoginView from "@/views/LoginView.vue";
 import LikedView from "@/views/LikedView.vue";
 import AccountView from "@/views/AccountView.vue";
@@ -38,6 +41,7 @@ import AdminLinks from "@/views/admin/AdminLinks.vue";
 import AdminComposerBios from "@/views/admin/AdminComposerBios.vue";
 import AdminBuyLinks from "@/views/admin/AdminBuyLinks.vue";
 import AdminStudios from "@/views/admin/AdminStudios.vue";
+import AdminGames from "@/views/admin/AdminGames.vue";
 import NotFoundView from "@/views/NotFoundView.vue";
 
 export const routes: RouteRecordRaw[] = [
@@ -63,6 +67,11 @@ export const routes: RouteRecordRaw[] = [
   { path: "/privacy-policy", component: PrivacyView },
   { path: "/terms-of-service", component: TermsView },
   { path: "/search", component: SearchView },
+  { path: "/games", component: GamesView },
+  { path: "/games/:gameId", component: GameView },
+  // Past days are for signed-in players. GameView gates ?date= itself (it
+  // shares a URL with today's free puzzle); the archive list is auth-only.
+  { path: "/games/:gameId/archive", component: GameArchiveView, meta: { requiresAuth: true } },
   { path: "/login", component: LoginView },
   { path: "/liked", component: LikedView },
   { path: "/saved", redirect: "/liked" },
@@ -81,6 +90,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "composer-bios",   component: AdminComposerBios },
       { path: "studios",         component: AdminStudios },
       { path: "buy-links",       component: AdminBuyLinks },
+      { path: "games",           component: AdminGames },
       { path: "amazon",          redirect: "/admin/buy-links" },
     ],
   },

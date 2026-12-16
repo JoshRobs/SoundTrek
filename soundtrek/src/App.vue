@@ -110,6 +110,8 @@ if (!import.meta.env.SSR) {
 
 .app-main.has-mini-player {
   padding-bottom: 72px;
+  /* Lets sticky bottom docks (the daily games) sit above the mini player. */
+  --mini-player-h: 72px;
 }
 
 @media print {

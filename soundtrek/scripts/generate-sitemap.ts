@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import { writeFileSync } from "fs";
+import { GAMES } from "../src/games/catalog";
 
 config();
 
@@ -74,6 +75,8 @@ async function main() {
     url(`${BASE}/top-composers`),
     url(`${BASE}/studios`),
     url(`${BASE}/explore`),
+    url(`${BASE}/games`),
+    ...GAMES.filter((g) => g.status !== "soon").map((g) => url(`${BASE}/games/${g.id}`)),
   ];
 
   const soundtrackUrls = soundtracks.map((s) =>

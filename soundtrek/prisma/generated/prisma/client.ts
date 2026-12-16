@@ -101,3 +101,18 @@ export type Collection = Prisma.CollectionModel
  * 
  */
 export type CollectionItem = Prisma.CollectionItemModel
+/**
+ * Model DailyPuzzle
+ * 
+ */
+export type DailyPuzzle = Prisma.DailyPuzzleModel
+/**
+ * Model GameResult
+ * 
+ */
+export type GameResult = Prisma.GameResultModel
+/**
+ * Model GameEvent
+ * 
+ */
+export type GameEvent = Prisma.GameEventModel

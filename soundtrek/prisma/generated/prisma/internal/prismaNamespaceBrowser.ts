@@ -62,7 +62,10 @@ export const ModelName = {
   UserLike: 'UserLike',
   ListenHistory: 'ListenHistory',
   Collection: 'Collection',
-  CollectionItem: 'CollectionItem'
+  CollectionItem: 'CollectionItem',
+  DailyPuzzle: 'DailyPuzzle',
+  GameResult: 'GameResult',
+  GameEvent: 'GameEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -252,6 +255,46 @@ export const CollectionItemScalarFieldEnum = {
 } as const
 
 export type CollectionItemScalarFieldEnum = (typeof CollectionItemScalarFieldEnum)[keyof typeof CollectionItemScalarFieldEnum]
+
+
+export const DailyPuzzleScalarFieldEnum = {
+  game_id: 'game_id',
+  puzzle_date: 'puzzle_date',
+  payload: 'payload',
+  note: 'note',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type DailyPuzzleScalarFieldEnum = (typeof DailyPuzzleScalarFieldEnum)[keyof typeof DailyPuzzleScalarFieldEnum]
+
+
+export const GameResultScalarFieldEnum = {
+  user_id: 'user_id',
+  game_id: 'game_id',
+  puzzle_date: 'puzzle_date',
+  won: 'won',
+  score: 'score',
+  detail: 'detail',
+  archive: 'archive',
+  completed_at: 'completed_at'
+} as const
+
+export type GameResultScalarFieldEnum = (typeof GameResultScalarFieldEnum)[keyof typeof GameResultScalarFieldEnum]
+
+
+export const GameEventScalarFieldEnum = {
+  id: 'id',
+  game_id: 'game_id',
+  event: 'event',
+  puzzle_date: 'puzzle_date',
+  session_id: 'session_id',
+  user_id: 'user_id',
+  props: 'props',
+  created_at: 'created_at'
+} as const
+
+export type GameEventScalarFieldEnum = (typeof GameEventScalarFieldEnum)[keyof typeof GameEventScalarFieldEnum]
 
 
 export const SortOrder = {

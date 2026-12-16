@@ -65,6 +65,14 @@ export const usePlayerStore = defineStore("player", () => {
   const seekRequestIndex = ref(0);
   const seekRequestSeq = ref(0);
 
+  // Bumped by requestPause so code outside the player (e.g. a daily game about
+  // to play an audio clip) can pause whatever is playing without reaching into
+  // the mounted player component.
+  const pauseRequestSeq = ref(0);
+  function requestPause() {
+    pauseRequestSeq.value++;
+  }
+
   // The video ID actually playing in the YT iframe — only set while the queue
   // is driving playback. Components that need to highlight the active row
   // (e.g. TracklistPanel) read this instead of reaching into the composable.
@@ -233,6 +241,8 @@ export const usePlayerStore = defineStore("player", () => {
     pendingVideoId,
     seekRequestIndex,
     seekRequestSeq,
+    pauseRequestSeq,
+    requestPause,
     nowPlaying,
     playSoundtrack,
     playFromTrack,
