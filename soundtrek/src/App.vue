@@ -64,7 +64,7 @@ watch(
 if (!import.meta.env.SSR) {
   supabase.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_IN" && window.location.hash.includes("type=signup")) {
-      router.push("/discover");
+      router.push("/");
     }
   });
 }

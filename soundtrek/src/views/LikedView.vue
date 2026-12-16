@@ -284,7 +284,7 @@ const likedSoundtracks = computed(() => {
           />
           button on any soundtrack page.
         </p>
-        <RouterLink to="/discover" class="browse-link"
+        <RouterLink to="/catalog" class="browse-link"
           >Browse soundtracks</RouterLink
         >
       </div>

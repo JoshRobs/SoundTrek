@@ -100,12 +100,6 @@ export interface StudioStats {
   total_likes: number
 }
 
-export interface FilterState {
-  genres: string[]
-  themes: string[]
-  consoles: string[]
-}
-
 export interface ExploreRow {
   type: string
   label: string

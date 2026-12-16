@@ -35,7 +35,7 @@ async function submit() {
     const { error } = await supabase.auth.updateUser({ password: password.value });
     if (error) throw error;
     done.value = true;
-    setTimeout(() => router.push("/discover"), 2000);
+    setTimeout(() => router.push("/"), 2000);
   } catch (e) {
     errorMsg.value = e instanceof Error ? e.message : "Something went wrong";
   } finally {

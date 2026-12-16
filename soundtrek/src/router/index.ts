@@ -7,7 +7,6 @@ import {
 } from "vue-router";
 import { supabase } from "@/lib/supabase";
 import LandingView from "@/views/LandingView.vue";
-import HomeView from "@/views/HomeView.vue";
 import ComposerView from "@/views/ComposerView.vue";
 import StudioView from "@/views/StudioView.vue";
 import TopView from "@/views/TopView.vue";
@@ -43,7 +42,9 @@ import NotFoundView from "@/views/NotFoundView.vue";
 
 export const routes: RouteRecordRaw[] = [
   { path: "/", component: LandingView },
-  { path: "/discover", component: HomeView },
+  // The one-at-a-time discover page is retired: randomize buttons now open a
+  // soundtrack's own page. Old links and bookmarks land on the catalog.
+  { path: "/discover", redirect: "/catalog" },
   { path: "/soundtrack/:slug", component: SoundtrackView },
   { path: "/composer/:slug", component: ComposerView },
   { path: "/studio/:slug", component: StudioView },

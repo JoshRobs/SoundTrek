@@ -88,7 +88,9 @@ export default defineConfig({
       }
       const categoryPaths = [...new Set(categoryEntries)];
 
-      const staticPaths = paths.filter((p) => !p.includes(":"));
+      // /discover is only a redirect now (router + _redirects); prerendering
+      // it would write a copy of the catalog page under the old URL.
+      const staticPaths = paths.filter((p) => !p.includes(":") && p !== "/discover");
       return [
         ...staticPaths,
         ...soundtrackPaths,

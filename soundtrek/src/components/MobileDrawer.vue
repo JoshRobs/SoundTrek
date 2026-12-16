@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useSoundtrackStore } from "@/stores/soundtracks";
 import { useAuth } from "@/composables/useAuth";
+import { useRandomSoundtrack } from "@/composables/useRandomSoundtrack";
 import GameSearchBox from "./GameSearchBox.vue";
 import AppIcon from "@/components/AppIcon.vue";
 import { toSlug } from "@/utils/slug";
@@ -18,6 +19,7 @@ const store = useSoundtrackStore();
 // (worker KV-cached, deduped by the store) that topThemes derives from.
 store.loadAll();
 const { user, signOut } = useAuth();
+const { goToRandomSoundtrack } = useRandomSoundtrack();
 
 function navigate(path: string) {
   emit("close");
@@ -25,8 +27,8 @@ function navigate(path: string) {
 }
 
 function randomPick() {
-  store.nextSoundtrack();
-  navigate("/discover");
+  emit("close");
+  goToRandomSoundtrack();
 }
 
 function onSearchSelect(result: SearchSelection) {
@@ -97,7 +99,7 @@ async function handleSignOut() {
               <polyline points="21 16 21 21 16 21" />
               <line x1="15" y1="15" x2="21" y2="21" />
             </svg>
-            Discover
+            Random soundtrack
           </button>
           <button class="nav-item" @click="navigate('/browse-collections')">
             Browse Collections

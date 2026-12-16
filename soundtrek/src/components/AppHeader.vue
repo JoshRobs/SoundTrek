@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { RouterLink, useRouter, useRoute } from "vue-router";
-import { useSoundtrackStore } from "@/stores/soundtracks";
+import { RouterLink, useRouter } from "vue-router";
 import { useIsMobile } from "@/composables/useIsMobile";
+import { useRandomSoundtrack } from "@/composables/useRandomSoundtrack";
 import { useAuth } from "@/composables/useAuth";
 import RandomizeHeaderButton from "./RandomizeHeaderButton.vue";
 import ExploreMenu from "./ExploreMenu.vue";
@@ -12,20 +12,14 @@ import MobileDrawer from "./MobileDrawer.vue";
 import AppIcon from "@/components/AppIcon.vue";
 
 const router = useRouter();
-const route = useRoute();
-const store = useSoundtrackStore();
 const { isMobile } = useIsMobile();
+const { goToRandomSoundtrack } = useRandomSoundtrack();
 const { user, signOut } = useAuth();
 const drawerOpen = ref(false);
 const menuOpen = ref(false);
 
 function onSearchSelect(result: SearchSelection) {
   router.push(searchSelectionPath(result));
-}
-
-function randomPick() {
-  store.nextSoundtrack();
-  if (route.path !== "/discover") router.push("/discover");
 }
 
 function userInitials(): string {
@@ -58,7 +52,7 @@ function onAvatarBlur(e: FocusEvent) {
   <header class="header">
     <div class="header-left">
       <RouterLink to="/" class="logo">SoundTrek</RouterLink>
-      <RandomizeHeaderButton v-if="!isMobile" @click="randomPick" />
+      <RandomizeHeaderButton v-if="!isMobile" @click="goToRandomSoundtrack" />
     </div>
 
     <template v-if="!isMobile">

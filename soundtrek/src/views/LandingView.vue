@@ -9,6 +9,7 @@ import HeroCovers from "@/components/HeroCovers.vue";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
 import { useSoundtrackStore } from "@/stores/soundtracks";
 import { useListens } from "@/composables/useListens";
+import { useRandomSoundtrack } from "@/composables/useRandomSoundtrack";
 import type { Soundtrack } from "@/types/soundtrack";
 import { animate, stagger } from "animejs";
 import { useNotePlayer } from "@/composables/useNotePlayer";
@@ -65,6 +66,7 @@ const buildDate = __BUILD_DATE__;
 
 const router = useRouter();
 const store = useSoundtrackStore();
+const { goToRandomSoundtrack } = useRandomSoundtrack();
 
 function scrollToTop() {
   document.getElementById("app-main")?.scrollTo({ top: 0, behavior: "smooth" });
@@ -72,11 +74,6 @@ function scrollToTop() {
 
 function onSearchSelect(result: SearchSelection) {
   router.push(searchSelectionPath(result));
-}
-
-function randomSoundtrack() {
-  store.currentSoundtrack = null;
-  router.push("/discover");
 }
 
 function play(s: Soundtrack) {
@@ -201,7 +198,7 @@ onMounted(() => {
           <span class="counter-label">soundtracks to discover</span>
         </div>
 
-        <RandomizeButton @click="randomSoundtrack" />
+        <RandomizeButton @click="goToRandomSoundtrack" />
       </div>
     </div>
 
@@ -299,7 +296,6 @@ onMounted(() => {
         <nav class="footer-nav">
           <div class="footer-col">
             <p class="footer-col-heading">Discover</p>
-            <RouterLink to="/discover" class="footer-link">Discover</RouterLink>
             <RouterLink to="/explore" class="footer-link">Explore</RouterLink>
             <RouterLink to="/catalog" class="footer-link">Catalog</RouterLink>
             <RouterLink to="/studios" class="footer-link">Studios</RouterLink>

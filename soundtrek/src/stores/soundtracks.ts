@@ -2,7 +2,7 @@ import { ref, computed } from "vue";
 import { defineStore, acceptHMRUpdate } from "pinia";
 import { supabase } from "@/lib/supabase";
 import { usePlayerStore } from "@/stores/player";
-import type { Soundtrack, FilterState, ExploreRow } from "@/types/soundtrack";
+import type { Soundtrack, ExploreRow } from "@/types/soundtrack";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_DATA === "true";
 
@@ -105,15 +105,6 @@ export const useSoundtrackStore = defineStore("soundtracks", () => {
     player.playSoundtrack(s);
   }
 
-  // ── Discovery state ────────────────────────────────────────────────────────
-  const currentSoundtrack = ref<Soundtrack | null>(null);
-  const filters = ref<FilterState>({
-    genres: [],
-    themes: [],
-    consoles: [],
-  });
-  const seenIds = ref(new Set<string>());
-
   // ── Explore menu data ─────────────────────────────────────────────────────
   const featuredSoundtracks = computed(() => {
     const pool = allSoundtracks.value;
@@ -197,77 +188,7 @@ export const useSoundtrackStore = defineStore("soundtracks", () => {
     return rows;
   });
 
-  // ── Filter options ─────────────────────────────────────────────────────────
-  const availableGenres = computed(() => {
-    const set = new Set<string>();
-    allSoundtracks.value.forEach((s) =>
-      (s.genre_tags ?? []).forEach((t) => set.add(t)),
-    );
-    return [...set].sort();
-  });
-
-  const availableThemes = computed(() => {
-    const set = new Set<string>();
-    allSoundtracks.value.forEach((s) =>
-      (s.theme_tags ?? []).forEach((t) => set.add(t)),
-    );
-    return [...set].sort();
-  });
-
-  const availableConsoles = computed(() => {
-    const set = new Set<string>();
-    allSoundtracks.value.forEach((s) => set.add(s.console));
-    return [...set].sort();
-  });
-
-  // ── Derived pool ───────────────────────────────────────────────────────────
-  const filteredPool = computed(() =>
-    allSoundtracks.value.filter((s) => {
-      if (
-        filters.value.genres.length &&
-        !(s.genre_tags ?? []).some((t) => filters.value.genres.includes(t))
-      )
-        return false;
-      if (
-        filters.value.themes.length &&
-        !(s.theme_tags ?? []).some((t) => filters.value.themes.includes(t))
-      )
-        return false;
-      if (
-        filters.value.consoles.length &&
-        !filters.value.consoles.includes(s.console)
-      )
-        return false;
-      return true;
-    }),
-  );
-
-  const poolExhausted = computed(() =>
-    filteredPool.value.every((s) => seenIds.value.has(s.id)),
-  );
-
   // ── Actions ────────────────────────────────────────────────────────────────
-  function pickNext() {
-    let pool = filteredPool.value.filter((s) => !seenIds.value.has(s.id));
-    if (pool.length === 0) {
-      seenIds.value = new Set();
-      pool = filteredPool.value;
-    }
-    if (pool.length === 0) return;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    seenIds.value.add(pick.id);
-    currentSoundtrack.value = pick;
-  }
-
-  async function fetchSoundtracks() {
-    await loadAll();
-    if (!error.value && !currentSoundtrack.value) pickNext();
-  }
-
-  function resetFilters() {
-    filters.value = { genres: [], themes: [], consoles: [] };
-  }
-
   // Returns the authoritative new `likes` count (raw column value, before
   // rating_count is added by displayLikes), so callers rendering a row that
   // isn't in allSoundtracks (e.g. SoundtrackView's own fetch) can reconcile it.
@@ -312,18 +233,6 @@ export const useSoundtrackStore = defineStore("soundtracks", () => {
     topGenres,
     topThemes,
     topComposers,
-    // Filter options
-    availableGenres,
-    availableThemes,
-    availableConsoles,
-    // Discovery
-    currentSoundtrack,
-    filters,
-    filteredPool,
-    poolExhausted,
-    fetchSoundtracks,
-    nextSoundtrack: pickNext,
-    resetFilters,
     likeSoundtrack,
   };
 });

@@ -192,7 +192,7 @@ const hasResults = computed(
 
       <div v-else-if="!hasResults" class="state">
         <p>No results found for &ldquo;{{ q }}&rdquo;.</p>
-        <RouterLink to="/discover" class="home-link">Browse all soundtracks</RouterLink>
+        <RouterLink to="/catalog" class="home-link">Browse all soundtracks</RouterLink>
       </div>
 
       <template v-else>

@@ -12,7 +12,7 @@ like, review, and organise into your own collections.
 
 **Discovery**
 
-- Randomised discover feed, plus an Explore page with rows by genre, theme, console and decade
+- Randomize button that opens a random soundtrack's page, plus an Explore page with rows by genre, theme, console and decade
 - Full-text search over games, composers and studios
 - Composer pages (bio + portrait + discography), studio pages, category pages, "Top" charts
 - Per-soundtrack tracklists, and track-level browsing
