@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useQueueStore } from "@/stores/queue";
 import { useIsMobile } from "@/composables/useIsMobile";
@@ -15,6 +15,7 @@ const {
   fromCollection,
   hasNext,
   hasPrev,
+  lastAddedId,
 } = storeToRefs(queue);
 const { isMobile } = useIsMobile();
 
@@ -100,6 +101,8 @@ onMounted(() => {
   window.addEventListener("pointermove", onHoverMove);
 });
 onUnmounted(() => {
+  window.clearTimeout(peekTimer);
+  window.clearTimeout(flashTimer);
   window.removeEventListener("resize", measureHeader);
   window.removeEventListener("pointermove", onHoverMove);
   window.removeEventListener("pointermove", onResizeMove);
@@ -173,14 +176,52 @@ const label = computed(() =>
   fromCollection.value ? "Playing collection" : "Playing queue",
 );
 
-// Peek the drawer open when a queue first attaches so it's discoverable, then
-// let it collapse (unless the pointer is on it).
+// Desktop: slide the drawer open briefly, then let it collapse again (unless
+// the pointer is on it). Repeated peeks extend the window rather than stacking.
+let peekTimer: number | undefined;
+function peek(duration: number) {
+  if (isMobile.value) return;
+  open.value = true;
+  window.clearTimeout(peekTimer);
+  peekTimer = window.setTimeout(() => {
+    if (!hovered.value && dragIndex.value === null && !resizing.value) {
+      open.value = false;
+    }
+  }, duration);
+}
+
+// Peek when a queue first attaches so it's discoverable.
 watch(isActive, (active, prev) => {
-  if (active && !prev) {
-    open.value = true;
-    window.setTimeout(() => {
-      if (!hovered.value) open.value = false;
-    }, 1800);
+  if (active && !prev) peek(1800);
+});
+
+// Peek when something is added to the queue, scroll the new row into view and
+// flash it so the addition is visible.
+const justAddedId = ref<string | null>(null);
+let flashTimer: number | undefined;
+watch(lastAddedId, async (id) => {
+  if (!id || isMobile.value) return;
+  peek(2600);
+  justAddedId.value = id;
+  window.clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => {
+    if (justAddedId.value === id) justAddedId.value = null;
+  }, 2400);
+
+  await nextTick();
+  const list = drawerEl.value?.querySelector<HTMLElement>(".cq-list");
+  const row = list?.querySelector<HTMLElement>(
+    `[data-qid="${CSS.escape(id)}"]`,
+  );
+  if (!list || !row) return;
+  // Scroll the list only (scrollIntoView could also shift the clipped drawer).
+  const top = row.offsetTop;
+  const bottom = top + row.offsetHeight;
+  if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight) {
+    list.scrollTo({
+      top: bottom - list.clientHeight,
+      behavior: "smooth",
+    });
   }
 });
 
@@ -295,8 +336,13 @@ function itemSubtitle(item: CollectionItem): string {
             <li
               v-for="(item, i) in items"
               :key="item.id"
+              :data-qid="item.id"
               class="cq-item"
-              :class="{ active: i === currentIndex, dragging: dragIndex === i }"
+              :class="{
+                active: i === currentIndex,
+                dragging: dragIndex === i,
+                'just-added': justAddedId === item.id,
+              }"
               @click="queue.playItem(i)"
             >
               <button
@@ -769,6 +815,20 @@ function itemSubtitle(item: CollectionItem): string {
 .cq-item.dragging {
   opacity: 0.55;
   background: var(--surface-2);
+}
+/* Newly added row: a soft accent flash that starts once the drawer has slid
+   open, then fades back to the row's normal background. */
+.cq-item.just-added {
+  animation: cq-added 1.8s ease-out 0.3s;
+}
+@keyframes cq-added {
+  0%,
+  30% {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 /* Drag handle + remove — revealed on row hover (always shown on touch) */

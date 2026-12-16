@@ -1499,10 +1499,14 @@ onUnmounted(() => {
   display: block;
 }
 
+/* flex: 1 so the footer fills the card when .buy-cards stretches it to match a
+   taller Loaded card — otherwise the card's grey background shows below it. */
 .amazon-footer {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
   padding: 0.6rem 0.75rem;
   background: #232f3e;

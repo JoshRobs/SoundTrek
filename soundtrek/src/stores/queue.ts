@@ -35,6 +35,9 @@ export const useQueueStore = defineStore("queue", () => {
   const name = ref("");
   const items = ref<CollectionItem[]>([]);
   const currentIndex = ref(0);
+  // Id of the item most recently added via "Add to queue" (not seeding or
+  // restore). The panel watches it to peek open and highlight the new row.
+  const lastAddedId = ref<string | null>(null);
 
   const isActive = computed(() => items.value.length > 0);
   const fromCollection = computed(() => collectionId.value !== null);
@@ -133,6 +136,7 @@ export const useQueueStore = defineStore("queue", () => {
     items.value = [];
     items.value = [albumItem(current), albumItem(next)];
     currentIndex.value = 0;
+    lastAddedId.value = items.value[1].id;
     persist();
     // No playItem — `current` is already playing; item 1 plays when it ends.
   }
@@ -140,7 +144,9 @@ export const useQueueStore = defineStore("queue", () => {
   // ── Appending to an active queue ────────────────────────────────────────────
   function addAlbum(soundtrack: Soundtrack) {
     if (!isActive.value) return;
-    items.value.push(albumItem(soundtrack));
+    const item = albumItem(soundtrack);
+    items.value.push(item);
+    lastAddedId.value = item.id;
     persist();
   }
   function addTrack(
@@ -148,7 +154,9 @@ export const useQueueStore = defineStore("queue", () => {
     track: { videoId: string; title: string },
   ) {
     if (!isActive.value) return;
-    items.value.push(trackItemFor(soundtrack, track));
+    const item = trackItemFor(soundtrack, track);
+    items.value.push(item);
+    lastAddedId.value = item.id;
     persist();
   }
 
@@ -316,6 +324,7 @@ export const useQueueStore = defineStore("queue", () => {
     name,
     items,
     currentIndex,
+    lastAddedId,
     isActive,
     fromCollection,
     currentItem,
