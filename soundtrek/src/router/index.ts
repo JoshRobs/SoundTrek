@@ -57,7 +57,7 @@ export const routes: RouteRecordRaw[] = [
   { path: "/studios", component: StudiosView },
   { path: "/explore", component: ExploreView },
   { path: "/category/:type/:slug", component: CategoryView },
-  { path: "/catalog", component: CatalogView },
+  { path: "/catalog", component: CatalogView, meta: { queryState: true } },
   { path: "/submit", component: SubmitView },
   { path: "/contact", component: ContactView },
   { path: "/collections", component: CollectionsView, meta: { requiresAuth: true } },

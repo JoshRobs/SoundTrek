@@ -81,9 +81,15 @@ if (!import.meta.env.SSR) {
       class="app-main"
       :class="{ 'has-mini-player': isMobile && nowPlaying }"
     >
+      <!-- Views that keep their state in the query string (the catalog's
+           search box, letter and page) opt out of remounting on every query
+           change, which would drop focus mid-typing. -->
       <RouterView v-slot="{ Component }">
         <KeepAlive include="TopView">
-          <component :is="Component" :key="$route.fullPath" />
+          <component
+            :is="Component"
+            :key="$route.meta.queryState ? $route.path : $route.fullPath"
+          />
         </KeepAlive>
       </RouterView>
     </div>
