@@ -154,10 +154,20 @@ All scripts are `tsx`, read `.env`, and share the same flags:
 | `sync-tracklists`                                               | Snapshots each YouTube playlist into the `tracks` table         |
 | `trim-track-titles`                                             | Re-cleans `tracks.title` in place (idempotent)                  |
 | `test-title-cleaner`                                            | Regression harness for the title cleaner                        |
+| `clip-starts`                                                   | Where each Earshot track's music starts → `tracks.clip_start`   |
 
 The ones wired into `package.json`: `npm run enrich-composers`, `enrich-bios`,
-`sync-tracklists`, `generate-sitemap`, `generate-rss`. The rest run via
+`sync-tracklists`, `clip-starts`, `generate-sitemap`, `generate-rss`. The rest run via
 `npx tsx scripts/<name>.ts`.
+
+**Earshot clip starts.** Many soundtrack tracks open with silence or a slow fade, so a
+clip from 0:00 can be silent. `npm run clip-starts` plays the tracks upcoming puzzles
+will use through the YouTube embed in Chrome (via `playwright-core` and your installed
+browser, at 2×, muted), meters the audio and stores where the music starts. Tracks that
+never get audible, or won't embed, are marked so Earshot skips them. It covers yesterday
+plus the next 14 days by default (`--days=N`, `--from=YYYY-MM-DD`, `--per-day=N` usable
+tracks a day, `--pool` for every pool game, `--video=id,id` for one-offs). Re-run it
+before a new season starts (every 56 days). A track not yet analysed plays from 0:00.
 
 **Track titles.** YouTube playlist titles are noisy (`"Nobuo Uematsu - One-Winged Angel
 (Final Fantasy VII OST) [HQ]"`). [src/utils/trackTitle.ts](src/utils/trackTitle.ts) strips

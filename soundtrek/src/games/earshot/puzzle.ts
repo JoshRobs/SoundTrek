@@ -1,26 +1,14 @@
 import { supabase } from "@/lib/supabase";
 import type { Soundtrack } from "@/types/soundtrack";
-import { isBlockedVideo } from "@/utils/blockedVideos";
-import { getGame } from "@/games/catalog";
-import { addDays, seasonPick, seasonPickHistory, seededRandom, seededShuffle } from "@/games/daily";
-import { fetchOverride, fetchOverridesBefore, wellKnown } from "@/games/puzzles";
+import { fetchOverride, fetchOverridesBefore } from "@/games/puzzles";
 import type { ClipSource } from "./useClipPlayer";
+import { dayTracks, GAME_ID, pickAnswer, priorAppearances, type EarshotOverride, type EarshotTrack } from "./schedule";
 
-export const GAME_ID = "earshot";
+export { GAME_ID, type EarshotOverride } from "./schedule";
 
 /** Seconds of audio unlocked at each attempt. */
 export const CLIP_LENGTHS = [1, 2, 4, 7, 11, 16];
 export const MAX_GUESSES = CLIP_LENGTHS.length;
-
-/**
- * daily_puzzles.payload for Earshot. Only soundtrack_id is required; without
- * video_id a track is chosen as usual from that soundtrack.
- */
-export interface EarshotOverride {
-  soundtrack_id: string;
-  video_id?: string;
-  start_seconds?: number;
-}
 
 export const OVERRIDE_EXAMPLE: EarshotOverride = {
   soundtrack_id: "<soundtrack uuid>",
@@ -34,56 +22,6 @@ export interface EarshotPuzzle {
   appearance: number;
   /** Candidate clips, best first — later ones stand in if one won't play. */
   sources: ClipSource[];
-  startSeconds: number;
-}
-
-// Recognisable games with a playlist to take a track from. ~500 games at a
-// 300-vote floor (December 2026).
-const inPool = (s: Soundtrack) => !!s.youtube_playlist_id && wellKnown(300)(s);
-
-export function pickAnswer(
-  catalog: Soundtrack[],
-  dateKey: string,
-  override: EarshotOverride | null,
-): Soundtrack | null {
-  if (override?.soundtrack_id) {
-    const chosen = catalog.find((s) => s.id === override.soundtrack_id);
-    if (chosen) return chosen;
-  }
-  return seasonPick(catalog.filter(inPool), GAME_ID, dateKey);
-}
-
-/**
- * How many days before `dateKey` had `soundtrackId` as Earshot's answer,
- * counting hand-picked days. Recomputed from the deterministic picks since
- * launch — nothing is stored — so every player gets the same count.
- */
-export function priorAppearances(
-  catalog: Soundtrack[],
-  soundtrackId: string,
-  dateKey: string,
-  pastOverrides: Map<string, EarshotOverride>,
-): number {
-  const launch = getGame(GAME_ID)?.launchDate;
-  if (!launch || dateKey <= launch) return 0;
-  const history = seasonPickHistory(catalog.filter(inPool), GAME_ID, launch, addDays(dateKey, -1));
-  let count = 0;
-  for (const { dateKey: day, item } of history) {
-    const id = pastOverrides.get(day)?.soundtrack_id ?? item.id;
-    if (id === soundtrackId) count++;
-  }
-  return count;
-}
-
-/**
- * A soundtrack's tracks in the order Earshot plays them across its
- * appearances: the opening tracks first (usually the title theme and main
- * motif — the most recognisable music), shuffled per soundtrack, then the
- * rest in playlist order. Fixed per soundtrack, so appearance n plays track n.
- */
-export function trackRotation<T>(soundtrackId: string, tracks: T[]): T[] {
-  const head = seededShuffle(tracks.slice(0, 5), seededRandom(GAME_ID, soundtrackId, "rotation"));
-  return [...head, ...tracks.slice(5)];
 }
 
 export async function buildPuzzle(catalog: Soundtrack[], dateKey: string): Promise<EarshotPuzzle | null> {
@@ -96,30 +34,31 @@ export async function buildPuzzle(catalog: Soundtrack[], dateKey: string): Promi
 
   const { data } = await supabase
     .from("tracks")
-    .select("video_id, title, unavailable")
+    .select("video_id, title, unavailable, clip_start, audio_checked_at")
     .eq("soundtrack_id", answer.id)
     .order("position")
     .limit(80);
-  const tracks = (data ?? []).filter((t) => !t.unavailable && !isBlockedVideo(t.video_id));
+  const tracks = (data ?? []) as EarshotTrack[];
 
-  // A game that comes back plays the next song in its rotation, so a repeat
-  // answer is never a repeat clip until every track has had a turn.
   const appearance = priorAppearances(catalog, answer.id, dateKey, pastOverrides);
-  const rotation = trackRotation(answer.id, tracks);
-  const k = rotation.length ? appearance % rotation.length : 0;
-  // Today's track first; the next few in the rotation stand in if it won't play.
-  const ordered = [...rotation.slice(k), ...rotation.slice(0, k)].slice(0, 12);
-
-  const sources: ClipSource[] = ordered.map((t) => ({ videoId: t.video_id, title: t.title }));
+  // Each clip starts where its track's music does (scripts/analyse-clip-starts.ts);
+  // a track that hasn't been analysed yet starts from the top.
+  const sources: ClipSource[] = dayTracks(answer.id, tracks, appearance).map((t) => ({
+    videoId: t.video_id,
+    title: t.title,
+    start: t.clip_start ?? 0,
+  }));
   if (override?.video_id) {
-    const title = tracks.find((t) => t.video_id === override.video_id)?.title ?? null;
-    sources.unshift({ videoId: override.video_id, title });
+    const track = tracks.find((t) => t.video_id === override.video_id);
+    sources.unshift({ videoId: override.video_id, title: track?.title ?? null, start: track?.clip_start ?? 0 });
   }
+  // A hand-set start wins for the day's own clip (not its stand-ins).
+  if (override?.start_seconds != null && sources[0]) sources[0].start = Math.max(0, override.start_seconds);
   if (answer.youtube_video_id) sources.push({ videoId: answer.youtube_video_id, title: null });
   // No synced tracklist: step through the playlist itself instead.
   if (answer.youtube_playlist_id) sources.push({ playlistId: answer.youtube_playlist_id, index: appearance, title: null });
 
-  return { answer, appearance, sources, startSeconds: Math.max(0, override?.start_seconds ?? 0) };
+  return { answer, appearance, sources };
 }
 
 /** For the admin's upcoming-puzzles list. */

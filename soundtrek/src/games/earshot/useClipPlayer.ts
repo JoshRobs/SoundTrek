@@ -1,8 +1,9 @@
 // Plays fixed-length clips of a YouTube video for Earshot.
 //
 // The player is mounted at a normal size but invisible (the video would give
-// the answer away). Clips always start from the same point and stop after N
-// seconds. The main SoundTrek player is paused first so the two don't overlap.
+// the answer away). Every clip of a source starts from that source's `start`
+// (where its music begins) and stops after N seconds. The main SoundTrek
+// player is paused first so the two don't overlap.
 //
 // A puzzle carries several candidate sources: if the first won't play
 // (removed, or embedding disabled), the next takes over, so one dead video
@@ -19,6 +20,8 @@ export interface ClipSource {
   index?: number;
   /** The track's title, revealed after the puzzle. */
   title?: string | null;
+  /** Seconds into the video that clips start from. Default 0. */
+  start?: number;
 }
 
 type Status = "idle" | "loading" | "ready" | "buffering" | "playing" | "blocked" | "error";
@@ -34,7 +37,6 @@ export function useClipPlayer(container: Ref<HTMLElement | null>, onSourceFailed
   const playerStore = usePlayerStore();
   let player: YT.Player | null = null;
   let sources: ClipSource[] = [];
-  let startSeconds = 0;
   let clipLength = 0;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let blockedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -60,9 +62,11 @@ export function useClipPlayer(container: Ref<HTMLElement | null>, onSourceFailed
     player = null;
   }
 
-  async function load(srcs: ClipSource[], start: number) {
+  /** Where the current source's clips start. */
+  const startSeconds = () => Math.max(0, sources[sourceIndex.value]?.start ?? 0);
+
+  async function load(srcs: ClipSource[]) {
     sources = srcs;
-    startSeconds = start;
     sourceIndex.value = 0;
     if (!sources.length) {
       status.value = "error";
@@ -102,7 +106,7 @@ export function useClipPlayer(container: Ref<HTMLElement | null>, onSourceFailed
       events: {
         onReady: () => {
           if (!src.videoId && src.playlistId) {
-            player?.cuePlaylist({ list: src.playlistId, listType: "playlist", index: src.index ?? 0, startSeconds });
+            player?.cuePlaylist({ list: src.playlistId, listType: "playlist", index: src.index ?? 0, startSeconds: startSeconds() });
           }
           status.value = "ready";
         },
@@ -152,7 +156,8 @@ export function useClipPlayer(container: Ref<HTMLElement | null>, onSourceFailed
     position.value = 0;
     awaitingPlay = true;
     status.value = "buffering";
-    player.seekTo(startSeconds, true);
+    const start = startSeconds();
+    player.seekTo(start, true);
     player.playVideo();
 
     // Some mobile browsers refuse playback the page asks for; say so rather
@@ -170,7 +175,7 @@ export function useClipPlayer(container: Ref<HTMLElement | null>, onSourceFailed
       if (player.getPlayerState() === YT_PLAYING) playedMs += now - lastTick;
       lastTick = now;
       const played = playedMs / 1000;
-      const t = player.getCurrentTime() - startSeconds;
+      const t = player.getCurrentTime() - start;
       // getCurrentTime is the truth, once the seek has settled (it can report
       // the previous clip's end for a moment). Play time is the backstop.
       position.value = Math.min(Math.max(t, 0), clipLength);

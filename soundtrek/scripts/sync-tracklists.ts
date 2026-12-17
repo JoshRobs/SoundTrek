@@ -78,7 +78,22 @@ interface SyncTarget {
   youtube_playlist_id: string | null;
 }
 
+type ClipAnalysis = { clip_start: number | null; audio_checked_at: string | null };
+
+// Earshot's per-track audio analysis (migration 022), by video_id — kept
+// across the delete-and-reinsert below.
+async function existingAnalysis(soundtrackId: string): Promise<Map<string, ClipAnalysis>> {
+  const { data, error } = await supabase
+    .from("tracks")
+    .select("video_id, clip_start, audio_checked_at")
+    .eq("soundtrack_id", soundtrackId)
+    .not("audio_checked_at", "is", null);
+  if (error) throw new Error(`analysis read failed: ${error.message}`);
+  return new Map((data ?? []).map((r) => [r.video_id, { clip_start: r.clip_start, audio_checked_at: r.audio_checked_at }]));
+}
+
 async function replaceTracks(s: SyncTarget, items: PlaylistItem[]) {
+  const analysis = await existingAnalysis(s.id);
   const { error: delError } = await supabase
     .from("tracks")
     .delete()
@@ -95,6 +110,7 @@ async function replaceTracks(s: SyncTarget, items: PlaylistItem[]) {
     video_id: item.videoId,
     title: titles[i],
     unavailable: item.unavailable,
+    ...analysis.get(item.videoId),
   }));
 
   const CHUNK = 500;

@@ -28,10 +28,12 @@ export type AggregateTrack = {
 
 export type TrackAvgAggregateOutputType = {
   position: number | null
+  clip_start: number | null
 }
 
 export type TrackSumAggregateOutputType = {
   position: number | null
+  clip_start: number | null
 }
 
 export type TrackMinAggregateOutputType = {
@@ -41,6 +43,8 @@ export type TrackMinAggregateOutputType = {
   title: string | null
   unavailable: boolean | null
   synced_at: Date | null
+  clip_start: number | null
+  audio_checked_at: Date | null
 }
 
 export type TrackMaxAggregateOutputType = {
@@ -50,6 +54,8 @@ export type TrackMaxAggregateOutputType = {
   title: string | null
   unavailable: boolean | null
   synced_at: Date | null
+  clip_start: number | null
+  audio_checked_at: Date | null
 }
 
 export type TrackCountAggregateOutputType = {
@@ -59,16 +65,20 @@ export type TrackCountAggregateOutputType = {
   title: number
   unavailable: number
   synced_at: number
+  clip_start: number
+  audio_checked_at: number
   _all: number
 }
 
 
 export type TrackAvgAggregateInputType = {
   position?: true
+  clip_start?: true
 }
 
 export type TrackSumAggregateInputType = {
   position?: true
+  clip_start?: true
 }
 
 export type TrackMinAggregateInputType = {
@@ -78,6 +88,8 @@ export type TrackMinAggregateInputType = {
   title?: true
   unavailable?: true
   synced_at?: true
+  clip_start?: true
+  audio_checked_at?: true
 }
 
 export type TrackMaxAggregateInputType = {
@@ -87,6 +99,8 @@ export type TrackMaxAggregateInputType = {
   title?: true
   unavailable?: true
   synced_at?: true
+  clip_start?: true
+  audio_checked_at?: true
 }
 
 export type TrackCountAggregateInputType = {
@@ -96,6 +110,8 @@ export type TrackCountAggregateInputType = {
   title?: true
   unavailable?: true
   synced_at?: true
+  clip_start?: true
+  audio_checked_at?: true
   _all?: true
 }
 
@@ -192,6 +208,8 @@ export type TrackGroupByOutputType = {
   title: string
   unavailable: boolean
   synced_at: Date
+  clip_start: number | null
+  audio_checked_at: Date | null
   _count: TrackCountAggregateOutputType | null
   _avg: TrackAvgAggregateOutputType | null
   _sum: TrackSumAggregateOutputType | null
@@ -224,6 +242,8 @@ export type TrackWhereInput = {
   title?: Prisma.StringFilter<"Track"> | string
   unavailable?: Prisma.BoolFilter<"Track"> | boolean
   synced_at?: Prisma.DateTimeFilter<"Track"> | Date | string
+  clip_start?: Prisma.FloatNullableFilter<"Track"> | number | null
+  audio_checked_at?: Prisma.DateTimeNullableFilter<"Track"> | Date | string | null
 }
 
 export type TrackOrderByWithRelationInput = {
@@ -233,6 +253,8 @@ export type TrackOrderByWithRelationInput = {
   title?: Prisma.SortOrder
   unavailable?: Prisma.SortOrder
   synced_at?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrderInput | Prisma.SortOrder
+  audio_checked_at?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type TrackWhereUniqueInput = Prisma.AtLeast<{
@@ -246,6 +268,8 @@ export type TrackWhereUniqueInput = Prisma.AtLeast<{
   title?: Prisma.StringFilter<"Track"> | string
   unavailable?: Prisma.BoolFilter<"Track"> | boolean
   synced_at?: Prisma.DateTimeFilter<"Track"> | Date | string
+  clip_start?: Prisma.FloatNullableFilter<"Track"> | number | null
+  audio_checked_at?: Prisma.DateTimeNullableFilter<"Track"> | Date | string | null
 }, "soundtrack_id_position">
 
 export type TrackOrderByWithAggregationInput = {
@@ -255,6 +279,8 @@ export type TrackOrderByWithAggregationInput = {
   title?: Prisma.SortOrder
   unavailable?: Prisma.SortOrder
   synced_at?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrderInput | Prisma.SortOrder
+  audio_checked_at?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.TrackCountOrderByAggregateInput
   _avg?: Prisma.TrackAvgOrderByAggregateInput
   _max?: Prisma.TrackMaxOrderByAggregateInput
@@ -272,6 +298,8 @@ export type TrackScalarWhereWithAggregatesInput = {
   title?: Prisma.StringWithAggregatesFilter<"Track"> | string
   unavailable?: Prisma.BoolWithAggregatesFilter<"Track"> | boolean
   synced_at?: Prisma.DateTimeWithAggregatesFilter<"Track"> | Date | string
+  clip_start?: Prisma.FloatNullableWithAggregatesFilter<"Track"> | number | null
+  audio_checked_at?: Prisma.DateTimeNullableWithAggregatesFilter<"Track"> | Date | string | null
 }
 
 export type TrackCreateInput = {
@@ -281,6 +309,8 @@ export type TrackCreateInput = {
   title: string
   unavailable?: boolean
   synced_at?: Date | string
+  clip_start?: number | null
+  audio_checked_at?: Date | string | null
 }
 
 export type TrackUncheckedCreateInput = {
@@ -290,6 +320,8 @@ export type TrackUncheckedCreateInput = {
   title: string
   unavailable?: boolean
   synced_at?: Date | string
+  clip_start?: number | null
+  audio_checked_at?: Date | string | null
 }
 
 export type TrackUpdateInput = {
@@ -299,6 +331,8 @@ export type TrackUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   unavailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
   synced_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clip_start?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  audio_checked_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TrackUncheckedUpdateInput = {
@@ -308,6 +342,8 @@ export type TrackUncheckedUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   unavailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
   synced_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clip_start?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  audio_checked_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TrackCreateManyInput = {
@@ -317,6 +353,8 @@ export type TrackCreateManyInput = {
   title: string
   unavailable?: boolean
   synced_at?: Date | string
+  clip_start?: number | null
+  audio_checked_at?: Date | string | null
 }
 
 export type TrackUpdateManyMutationInput = {
@@ -326,6 +364,8 @@ export type TrackUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   unavailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
   synced_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clip_start?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  audio_checked_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TrackUncheckedUpdateManyInput = {
@@ -335,6 +375,8 @@ export type TrackUncheckedUpdateManyInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   unavailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
   synced_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clip_start?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  audio_checked_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TrackSoundtrack_idPositionCompoundUniqueInput = {
@@ -349,10 +391,13 @@ export type TrackCountOrderByAggregateInput = {
   title?: Prisma.SortOrder
   unavailable?: Prisma.SortOrder
   synced_at?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrder
+  audio_checked_at?: Prisma.SortOrder
 }
 
 export type TrackAvgOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrder
 }
 
 export type TrackMaxOrderByAggregateInput = {
@@ -362,6 +407,8 @@ export type TrackMaxOrderByAggregateInput = {
   title?: Prisma.SortOrder
   unavailable?: Prisma.SortOrder
   synced_at?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrder
+  audio_checked_at?: Prisma.SortOrder
 }
 
 export type TrackMinOrderByAggregateInput = {
@@ -371,10 +418,13 @@ export type TrackMinOrderByAggregateInput = {
   title?: Prisma.SortOrder
   unavailable?: Prisma.SortOrder
   synced_at?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrder
+  audio_checked_at?: Prisma.SortOrder
 }
 
 export type TrackSumOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  clip_start?: Prisma.SortOrder
 }
 
 export type BoolFieldUpdateOperationsInput = {
@@ -390,6 +440,8 @@ export type TrackSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   title?: boolean
   unavailable?: boolean
   synced_at?: boolean
+  clip_start?: boolean
+  audio_checked_at?: boolean
 }, ExtArgs["result"]["track"]>
 
 export type TrackSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -399,6 +451,8 @@ export type TrackSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   title?: boolean
   unavailable?: boolean
   synced_at?: boolean
+  clip_start?: boolean
+  audio_checked_at?: boolean
 }, ExtArgs["result"]["track"]>
 
 export type TrackSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -408,6 +462,8 @@ export type TrackSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   title?: boolean
   unavailable?: boolean
   synced_at?: boolean
+  clip_start?: boolean
+  audio_checked_at?: boolean
 }, ExtArgs["result"]["track"]>
 
 export type TrackSelectScalar = {
@@ -417,9 +473,11 @@ export type TrackSelectScalar = {
   title?: boolean
   unavailable?: boolean
   synced_at?: boolean
+  clip_start?: boolean
+  audio_checked_at?: boolean
 }
 
-export type TrackOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"soundtrack_id" | "position" | "video_id" | "title" | "unavailable" | "synced_at", ExtArgs["result"]["track"]>
+export type TrackOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"soundtrack_id" | "position" | "video_id" | "title" | "unavailable" | "synced_at" | "clip_start" | "audio_checked_at", ExtArgs["result"]["track"]>
 
 export type $TrackPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Track"
@@ -431,6 +489,11 @@ export type $TrackPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     title: string
     unavailable: boolean
     synced_at: Date
+    /**
+     * Seconds where the music becomes audible (migration 022, Earshot).
+     */
+    clip_start: number | null
+    audio_checked_at: Date | null
   }, ExtArgs["result"]["track"]>
   composites: {}
 }
@@ -860,6 +923,8 @@ export interface TrackFieldRefs {
   readonly title: Prisma.FieldRef<"Track", 'String'>
   readonly unavailable: Prisma.FieldRef<"Track", 'Boolean'>
   readonly synced_at: Prisma.FieldRef<"Track", 'DateTime'>
+  readonly clip_start: Prisma.FieldRef<"Track", 'Float'>
+  readonly audio_checked_at: Prisma.FieldRef<"Track", 'DateTime'>
 }
     
 

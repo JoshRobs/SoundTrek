@@ -20,6 +20,8 @@ export async function syncTracklist(
     video_id: string;
     title: string;
     unavailable: boolean;
+    clip_start?: number | null;
+    audio_checked_at?: string | null;
   }[] = [];
 
   if (playlistId) {
@@ -38,12 +40,23 @@ export async function syncTracklist(
       items.map((it) => ({ title: it.title, unavailable: it.unavailable })),
       meta,
     );
+    // Earshot's per-track audio analysis (migration 022) survives the
+    // rewrite: carried over by video_id.
+    const { data: analysed } = await supabase
+      .from("tracks")
+      .select("video_id, clip_start, audio_checked_at")
+      .eq("soundtrack_id", soundtrackId)
+      .not("audio_checked_at", "is", null);
+    const analysis = new Map(
+      (analysed ?? []).map((r) => [r.video_id, { clip_start: r.clip_start, audio_checked_at: r.audio_checked_at }]),
+    );
     rows = items.map((item, i) => ({
       soundtrack_id: soundtrackId,
       position: i,
       video_id: item.videoId,
       title: titles[i],
       unavailable: item.unavailable,
+      ...analysis.get(item.videoId),
     }));
   }
 

@@ -43,13 +43,7 @@ export async function fetchOverridesBefore<T>(gameId: string, dateKey: string): 
   }
 }
 
-/**
- * IGDB's vote count is the best "would people recognise this game?" signal in
- * the catalog. Pools use a floor on it so daily answers aren't obscure.
- */
-export function wellKnown(minVotes: number) {
-  return (s: Soundtrack) => (s.rating_count ?? 0) >= minVotes;
-}
+export { wellKnown } from "./pools";
 
 export function realComposers(s: Soundtrack): string[] {
   return (s.composers ?? []).filter((c) => c && c !== "Various Artists");

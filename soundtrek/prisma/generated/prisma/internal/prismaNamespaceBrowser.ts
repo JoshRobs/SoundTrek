@@ -205,7 +205,9 @@ export const TrackScalarFieldEnum = {
   video_id: 'video_id',
   title: 'title',
   unavailable: 'unavailable',
-  synced_at: 'synced_at'
+  synced_at: 'synced_at',
+  clip_start: 'clip_start',
+  audio_checked_at: 'audio_checked_at'
 } as const
 
 export type TrackScalarFieldEnum = (typeof TrackScalarFieldEnum)[keyof typeof TrackScalarFieldEnum]

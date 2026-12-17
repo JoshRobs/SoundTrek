@@ -87,7 +87,7 @@ async function build() {
   building.value = true;
   puzzle.value = await buildPuzzle(allSoundtracks.value, session.dateKey);
   building.value = false;
-  if (puzzle.value) clip.load(puzzle.value.sources, puzzle.value.startSeconds);
+  if (puzzle.value) clip.load(puzzle.value.sources);
 }
 
 onMounted(build);

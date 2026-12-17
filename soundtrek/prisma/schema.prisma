@@ -39,41 +39,41 @@ model Submission {
 }
 
 model Soundtrack {
-  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  game_title          String
-  studio              String
-  composers           String[]
-  console             String
-  release_year        Int
-  cover_image_url     String?
-  cover_image_url_hd  String?
-  youtube_playlist_id String?
-  youtube_video_id    String?
-  source_type         String
-  spotify_id          String?
-  spotify_type        String?
-  streaming_links     Json     @default("[]")
-  genre_tags          String[]
-  theme_tags          String[]
-  keyword_tags        String[]
-  likes               Int      @default(0)
-  total_likes         Int?
-  rating              Float?
-  rating_count        Int?
-  popularity          Float?
-  slug                String?  @unique
-  amazon_url          String?
-  amazon_image_url    String?
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  game_title              String
+  studio                  String
+  composers               String[]
+  console                 String
+  release_year            Int
+  cover_image_url         String?
+  cover_image_url_hd      String?
+  youtube_playlist_id     String?
+  youtube_video_id        String?
+  source_type             String
+  spotify_id              String?
+  spotify_type            String?
+  streaming_links         Json      @default("[]")
+  genre_tags              String[]
+  theme_tags              String[]
+  keyword_tags            String[]
+  likes                   Int       @default(0)
+  total_likes             Int?
+  rating                  Float?
+  rating_count            Int?
+  popularity              Float?
+  slug                    String?   @unique
+  amazon_url              String?
+  amazon_image_url        String?
   loaded_url              String?
   loaded_price            Decimal?  @db.Decimal(10, 2)
   loaded_original_price   Decimal?  @db.Decimal(10, 2)
   loaded_currency         String?
   loaded_price_updated_at DateTime? @db.Timestamptz(6)
-  description        String?
-  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  description             String?
+  created_at              DateTime  @default(now()) @db.Timestamptz(6)
   // The IGDB game it was ingested from (migration 020); not unique, since a
   // game can have several soundtracks.
-  igdb_id             Int?
+  igdb_id                 Int?
 
   @@index([igdb_id])
   @@map("soundtracks")
@@ -85,22 +85,22 @@ model Soundtrack {
 // roll divisions up into their ancestors. Content columns are filled by
 // enrichment. parent_id is kept as a bare column, like the rest of this schema.
 model Studio {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug         String   @unique
-  name         String
-  parent_id    String?  @db.Uuid
-  igdb_id      Int?     @unique
-  description  String?
-  logo_url     String?
-  country      String?
-  founded_year Int?
-  status       String?
-  websites     Json     @default("[]")
-  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug               String    @unique
+  name               String
+  parent_id          String?   @db.Uuid
+  igdb_id            Int?      @unique
+  description        String?
+  logo_url           String?
+  country            String?
+  founded_year       Int?
+  status             String?
+  websites           Json      @default("[]")
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
   // Set by scripts/enrich-studios.ts (migration 017); NULL = not yet matched.
-  enriched_at  DateTime? @db.Timestamptz(6)
+  enriched_at        DateTime? @db.Timestamptz(6)
   // Set by admin_save_studio (migration 019); enrichment then only fills gaps.
-  edited_at    DateTime? @db.Timestamptz(6)
+  edited_at          DateTime? @db.Timestamptz(6)
   // 'igdb' when the description is IGDB's (credited on the page); NULL = hand-written.
   description_source String?
 
@@ -144,12 +144,15 @@ model SoundtrackStudio {
 // title is a snapshot taken at sync time; position is the 0-based playlist
 // index. Replaced wholesale per soundtrack on each sync.
 model Track {
-  soundtrack_id String   @db.Uuid
-  position      Int
-  video_id      String
-  title         String
-  unavailable   Boolean  @default(false)
-  synced_at     DateTime @default(now()) @db.Timestamptz(6)
+  soundtrack_id    String    @db.Uuid
+  position         Int
+  video_id         String
+  title            String
+  unavailable      Boolean   @default(false)
+  synced_at        DateTime  @default(now()) @db.Timestamptz(6)
+  /// Seconds where the music becomes audible (migration 022, Earshot).
+  clip_start       Float?    @db.Real
+  audio_checked_at DateTime? @db.Timestamptz(6)
 
   @@id([soundtrack_id, position])
   @@map("tracks")
