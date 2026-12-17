@@ -250,8 +250,8 @@ const hiddenDivisionCount = computed(() => Math.max(0, divisions.value.length - 
 
 // ── Composers ───────────────────────────────────────────────────────────────
 
-// Composers the studio worked with most, from its soundtracks here.
-const topComposers = computed(() => {
+// Every composer on the studio's soundtracks here, most soundtracks first.
+const allComposers = computed(() => {
   const counts = new Map<string, number>();
   for (const s of studioSoundtracks.value) {
     for (const c of s.composers ?? []) {
@@ -261,12 +261,22 @@ const topComposers = computed(() => {
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 8)
     .map(([name, count]) => ({ name, count, slug: toSlug(name) }));
 });
 
+// The top few in a scrolling row; the rest expand into a wrapping grid.
+const COMPOSERS_SHOWN = 8;
+const composersExpanded = ref(false);
+watch(slug, () => (composersExpanded.value = false));
+
+const visibleComposers = computed(() =>
+  composersExpanded.value ? allComposers.value : allComposers.value.slice(0, COMPOSERS_SHOWN),
+);
+const hiddenComposerCount = computed(() => Math.max(0, allComposers.value.length - COMPOSERS_SHOWN));
+
+// Portraits for whoever is on screen (the store skips ones it already has).
 watch(
-  topComposers,
+  visibleComposers,
   (list) => {
     if (!import.meta.env.SSR && list.length) composerStore.fetchMany(list.map((c) => c.slug));
   },
@@ -422,11 +432,23 @@ useHead(computed(() => {
           </div>
         </nav>
 
-        <section v-if="topComposers.length" class="composers" aria-label="Composers">
-          <h2 class="section-heading">Composers</h2>
-          <div class="composer-row">
+        <section v-if="allComposers.length" class="composers" aria-label="Composers">
+          <div class="section-head">
+            <h2 class="section-heading">Composers</h2>
+            <button
+              v-if="hiddenComposerCount > 0"
+              type="button"
+              class="section-toggle"
+              aria-controls="studio-composers"
+              :aria-expanded="composersExpanded"
+              @click="composersExpanded = !composersExpanded"
+            >
+              {{ composersExpanded ? "Show fewer" : `Show all ${allComposers.length}` }}
+            </button>
+          </div>
+          <div id="studio-composers" class="composer-row" :class="{ 'composer-row--all': composersExpanded }">
             <RouterLink
-              v-for="c in topComposers"
+              v-for="c in visibleComposers"
               :key="c.slug"
               :to="`/composer/${c.slug}`"
               class="composer-card"
@@ -454,7 +476,7 @@ useHead(computed(() => {
         </div>
 
         <template v-else>
-          <h2 v-if="divisions.length || topComposers.length" class="section-heading">Soundtracks</h2>
+          <h2 v-if="divisions.length || allComposers.length" class="section-heading">Soundtracks</h2>
           <SoundtrackBrowser :soundtracks="studioSoundtracks" secondary="composers" />
         </template>
       </div>
@@ -695,6 +717,39 @@ useHead(computed(() => {
 }
 .composer-card:hover {
   background: var(--surface-2);
+}
+
+/* Expanded: every composer, wrapping onto as many rows as it takes. */
+.composer-row--all {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  overflow-x: visible;
+}
+
+/* A heading with its toggle on the right, so it's in view however wide the row. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.section-head .section-heading {
+  margin-bottom: 0;
+}
+
+.section-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.section-toggle:hover {
+  text-decoration: underline;
 }
 
 .composer-avatar {
