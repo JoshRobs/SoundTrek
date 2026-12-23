@@ -5,8 +5,10 @@ import { useAuth } from "@/composables/useAuth";
 import { useSoundtrackStore } from "@/stores/soundtracks";
 
 // fresh: admin forms hydrate from these rows — never serve them from the
-// worker's cached catalog.
-useSoundtrackStore().loadAll({ fresh: true });
+// worker's cached catalog. Browser only: the admin pages are prerendered too,
+// and loading here at build time downloaded every full row from Supabase once
+// per admin page (~5MB each) for HTML that renders behind the login anyway.
+if (!import.meta.env.SSR) useSoundtrackStore().loadAll({ fresh: true });
 
 const route = useRoute();
 const router = useRouter();

@@ -4,7 +4,8 @@ import { useHead } from '@unhead/vue'
 import { useRoute } from 'vue-router'
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from '@/lib/supabase'
 import { usePrerenderedState } from '@/composables/usePrerenderedState'
-import { toSlug } from '@/utils/slug'
+import { resolveName } from '@/lib/nameLookup'
+import { getBuildCatalog, toListRow } from '@/lib/buildCatalog'
 import { displayLikes } from '@/utils/likes'
 import PageHero from '@/components/PageHero.vue'
 import SortBar from '@/components/SortBar.vue'
@@ -27,13 +28,6 @@ function getTags(s: Soundtrack, t: string): string[] {
   return []
 }
 
-// Column that holds the tag being browsed — only that narrow column is
-// fetched across the table to resolve the slug to its display name,
-// instead of loading every full soundtrack row.
-const tagColumn = computed(() =>
-  type.value === 'genre' ? 'genre_tags' : type.value === 'theme' ? 'theme_tags' : 'console',
-)
-
 const categoryName = ref('')
 const baseItems = ref<Soundtrack[]>([])
 // Size of the whole category. Normally baseItems.length, but on a prerendered
@@ -41,38 +35,39 @@ const baseItems = ref<Soundtrack[]>([])
 // arrives, so the count is carried separately.
 const totalCount = ref(0)
 
-// PostgREST caps a select at 1000 rows, so both queries page through the
-// table — otherwise big categories (action, adventure…) silently stop at 1000,
-// and tags that only appear on later rows can't be resolved at all.
+// PostgREST caps a select at 1000 rows, so the items query pages through the
+// table — otherwise big categories (action, adventure…) silently stop at 1000.
 const PAGE_SIZE = 1000
 
 // Both helpers throw on a failed query rather than treating it as "no rows",
 // so a network blip can't wipe a list that's already on screen.
 async function resolveCategoryName(): Promise<string> {
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data: tagRows, error } = await supabase
-      .from('soundtracks')
-      .select(tagColumn.value)
-      .order('id')
-      .range(from, from + PAGE_SIZE - 1)
-      .returns<Pick<Soundtrack, 'genre_tags' | 'theme_tags' | 'console'>[]>()
-    if (error) throw error
-    for (const row of tagRows ?? []) {
-      for (const tag of getTags(row as Soundtrack, type.value)) {
-        if (toSlug(tag) === slug.value) return tag
-      }
-    }
-    if (!tagRows || tagRows.length < PAGE_SIZE) return slug.value
-  }
+  const t = type.value
+  if (t !== 'genre' && t !== 'theme' && t !== 'console') return slug.value
+  // Shared slug → name map: built once per build / browsing session rather
+  // than scanning the tag column of the whole table on every page.
+  return (await resolveName(t, slug.value)) ?? slug.value
 }
 
 async function fetchCategoryItems(name: string): Promise<Soundtrack[]> {
+  if (import.meta.env.SSR) {
+    // Prerender: filter the shared build catalog instead of querying per page.
+    // Sorted by id like the query below, so popularity ties break the same way.
+    return (await getBuildCatalog())
+      .filter(s => getTags(s, type.value).includes(name))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map(toListRow)
+  }
   const items: Soundtrack[] = []
   for (let from = 0; ; from += PAGE_SIZE) {
     // List columns only — the grid cards and the player need nothing more.
     const query = supabase.from('soundtracks').select(SOUNDTRACK_LIST_COLUMNS)
-    if (type.value === 'genre') query.contains('genre_tags', [name])
-    else if (type.value === 'theme') query.contains('theme_tags', [name])
+    // A quoted array literal, not [name]: postgrest-js joins array values
+    // without quoting, so a tag with commas ("4X (explore, expand, …)") split
+    // into several elements and matched nothing.
+    const tag = `{${JSON.stringify(name)}}`
+    if (type.value === 'genre') query.contains('genre_tags', tag)
+    else if (type.value === 'theme') query.contains('theme_tags', tag)
     else query.eq('console', name)
     const { data, error } = await query.order('id').range(from, from + PAGE_SIZE - 1)
     if (error) throw error

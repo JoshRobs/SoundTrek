@@ -3,6 +3,12 @@ import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useHead } from "@unhead/vue";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
+import {
+  getBuildCatalog,
+  findBuildSoundtrack,
+  toListRow,
+  byTotalLikesDesc,
+} from "@/lib/buildCatalog";
 import { useSoundtrackStore } from "@/stores/soundtracks";
 import StreamingLinks from "@/components/StreamingLinks.vue";
 import type { Soundtrack, StreamingLink } from "@/types/soundtrack";
@@ -91,23 +97,64 @@ function collectionCovers(c: Collection): string[] {
     .slice(0, 4);
 }
 
-async function loadTrack() {
+interface RelatedRows {
+  studio: Soundtrack[];
+  composer: Soundtrack[];
+  genre: Soundtrack[];
+  theme: Soundtrack[];
+}
+
+async function fetchTrackRow(): Promise<Soundtrack | null> {
   const { data } = await supabase
     .from("soundtracks")
     .select("*")
     .eq("slug", param)
     .maybeSingle();
+  if (data) return data;
+  if (!UUID_RE.test(param)) return null;
+  const { data: byId } = await supabase
+    .from("soundtracks")
+    .select("*")
+    .eq("id", param)
+    .maybeSingle();
+  return byId ?? null;
+}
 
-  if (data) {
-    track.value = data;
-  } else if (UUID_RE.test(param)) {
-    const { data: byId } = await supabase
-      .from("soundtracks")
-      .select("*")
-      .eq("id", param)
-      .maybeSingle();
-    track.value = byId ?? null;
-  }
+// Prerender: the same four lists as fetchRelated, filtered from the shared
+// build catalog instead of queried for each of the ~3,000 pages.
+async function relatedFromBuildCatalog(t: Soundtrack): Promise<RelatedRows> {
+  const others = (await getBuildCatalog()).filter((s) => s.id !== t.id);
+  const overlaps = (a: string[] | null, b: string[] | null) =>
+    (a ?? []).some((x) => (b ?? []).includes(x));
+  const top = (rows: Soundtrack[], n: number) =>
+    rows.slice(0, n).map(toListRow);
+  const otherStudios = others.filter((s) => s.studio !== t.studio);
+  return {
+    studio: top(
+      others.filter((s) => s.studio === t.studio).sort(byTotalLikesDesc),
+      12,
+    ),
+    composer: top(
+      others
+        .filter((s) => overlaps(s.composers, t.composers))
+        .sort(byTotalLikesDesc),
+      12,
+    ),
+    genre: top(
+      otherStudios.filter((s) => overlaps(s.genre_tags, t.genre_tags)),
+      30,
+    ),
+    theme: top(
+      otherStudios.filter((s) => overlaps(s.theme_tags, t.theme_tags)),
+      30,
+    ),
+  };
+}
+
+async function loadTrack() {
+  track.value = import.meta.env.SSR
+    ? await findBuildSoundtrack(param)
+    : await fetchTrackRow();
 
   if (!track.value) {
     notFound.value = true;
@@ -115,7 +162,33 @@ async function loadTrack() {
   }
 
   const t = track.value;
+  const related = import.meta.env.SSR
+    ? await relatedFromBuildCatalog(t)
+    : await fetchRelated(t);
 
+  moreFromStudio.value = related.studio;
+  moreFromComposer.value = related.composer;
+
+  const genres = new Set(t.genre_tags ?? []);
+  const themes = new Set(t.theme_tags ?? []);
+  const candidates = new Map<string, Soundtrack>();
+  for (const s of [...related.genre, ...related.theme]) {
+    candidates.set(s.id, s);
+  }
+  similarSoundtracks.value = [...candidates.values()]
+    .map((s) => ({
+      s,
+      score:
+        (s.genre_tags ?? []).filter((g) => genres.has(g)).length * 2 +
+        (s.theme_tags ?? []).filter((th) => themes.has(th)).length,
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+    .map(({ s }) => s);
+}
+
+async function fetchRelated(t: Soundtrack): Promise<RelatedRows> {
   const composers = t.composers ?? [];
   const [studioResult, composerResult, genreResult, themeResult] =
     await Promise.all([
@@ -155,29 +228,12 @@ async function loadTrack() {
         : Promise.resolve({ data: [] as Soundtrack[] }),
     ]);
 
-  moreFromStudio.value = (studioResult.data ?? []) as Soundtrack[];
-  moreFromComposer.value = (composerResult.data ?? []) as Soundtrack[];
-
-  const genres = new Set(t.genre_tags ?? []);
-  const themes = new Set(t.theme_tags ?? []);
-  const candidates = new Map<string, Soundtrack>();
-  for (const s of [
-    ...(genreResult.data ?? []),
-    ...(themeResult.data ?? []),
-  ] as Soundtrack[]) {
-    candidates.set(s.id, s);
-  }
-  similarSoundtracks.value = [...candidates.values()]
-    .map((s) => ({
-      s,
-      score:
-        (s.genre_tags ?? []).filter((g) => genres.has(g)).length * 2 +
-        (s.theme_tags ?? []).filter((th) => themes.has(th)).length,
-    }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 12)
-    .map(({ s }) => s);
+  return {
+    studio: (studioResult.data ?? []) as Soundtrack[],
+    composer: (composerResult.data ?? []) as Soundtrack[],
+    genre: (genreResult.data ?? []) as Soundtrack[],
+    theme: (themeResult.data ?? []) as Soundtrack[],
+  };
 }
 
 // Use the track's actual ID for likes/saves/API calls

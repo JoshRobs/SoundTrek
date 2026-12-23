@@ -141,49 +141,111 @@ export default {
   },
 };
 
-// Full soundtracks catalog, cached in KV so Supabase egress is ~1 fetch per
-// TTL instead of ~2MB per visitor. Public data only — no auth is forwarded,
-// so nothing user-specific can ever end up in the shared cache. Admin pages
+// Soundtracks catalog, cached in KV so Supabase egress is ~1 fetch per day
+// instead of ~2MB per visitor. Public data only — no auth is forwarded, so
+// nothing user-specific can ever end up in the shared cache. Admin pages
 // bypass this entirely and read Supabase directly (see loadAll's fresh flag).
-const CATALOG_TTL = 3600; // KV: at most one Supabase fetch per hour
+//
+// The full refetch (~2.5MB) happens once a day. In between, an hourly row
+// count (a HEAD request: no body) refetches early when soundtracks are added
+// or removed, so new ones still show up within the hour. Edits to existing
+// rows (and like counts) can lag by up to a day; bump CATALOG_KEY to force
+// an immediate refresh.
+const CATALOG_KEY = "catalog:v2"; // v2: list columns instead of select=*
+const CATALOG_MAX_AGE = 24 * 3600; // full refetch at least once a day
+const CATALOG_CHECK_INTERVAL = 3600; // row-count check at most once an hour
 const CATALOG_BROWSER_TTL = 900; // repeat visitors skip the worker too
 
+// Kept in step with SOUNDTRACK_LIST_COLUMNS in src/lib/supabase.ts: every
+// column a card or the player needs. The browser's catalog consumers (explore
+// menu, games, search) read nothing else; the full row is only needed by the
+// soundtrack page and the admin, which query Supabase themselves.
+const CATALOG_COLUMNS =
+  "id,slug,game_title,studio,composers,console,release_year,cover_image_url,cover_image_url_hd,youtube_playlist_id,youtube_video_id,source_type,spotify_id,spotify_type,streaming_links,genre_tags,theme_tags,likes,rating_count,total_likes,created_at";
+
+interface CatalogMeta {
+  count: number; // rows in the table at the last full fetch
+  fetchedAt: number; // ms: last full fetch
+  checkedAt: number; // ms: last time the count was confirmed unchanged
+}
+
+class UpstreamError extends Error {
+  constructor(readonly status: number) {
+    super(`Supabase HTTP ${status}`);
+  }
+}
+
+function supabaseHeaders(env: Env): Record<string, string> {
+  return {
+    apikey: env.SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+  };
+}
+
 async function catalog(env: Env): Promise<Response> {
-  const cacheKey = "catalog:v1";
+  const now = Date.now();
+  const { value: cached, metadata } =
+    await env.YOUTUBE_CACHE.getWithMetadata<CatalogMeta>(CATALOG_KEY);
 
-  const cached = await env.YOUTUBE_CACHE.get(cacheKey);
-  if (cached) return catalogResponse(cached);
+  try {
+    if (cached && metadata && now - metadata.fetchedAt < CATALOG_MAX_AGE * 1000) {
+      if (now - metadata.checkedAt < CATALOG_CHECK_INTERVAL * 1000) {
+        return catalogResponse(cached);
+      }
+      if ((await countSoundtracks(env)) === metadata.count) {
+        await env.YOUTUBE_CACHE.put(CATALOG_KEY, cached, {
+          metadata: { ...metadata, checkedAt: now } satisfies CatalogMeta,
+          expirationTtl: CATALOG_MAX_AGE * 2,
+        });
+        return catalogResponse(cached);
+      }
+    }
 
+    const rows = await fetchCatalogRows(env);
+    const body = JSON.stringify(rows);
+    await env.YOUTUBE_CACHE.put(CATALOG_KEY, body, {
+      metadata: { count: rows.length, fetchedAt: now, checkedAt: now } satisfies CatalogMeta,
+      // Outlives CATALOG_MAX_AGE so a stale copy can still be served if
+      // Supabase is down when the daily refetch comes due.
+      expirationTtl: CATALOG_MAX_AGE * 2,
+    });
+    return catalogResponse(body);
+  } catch (e) {
+    // Serve the stale copy rather than fail: the browser's fallback is to
+    // download every row from Supabase itself, which is what this avoids.
+    if (cached) return catalogResponse(cached);
+    const status = e instanceof UpstreamError ? e.status : 502;
+    return new Response("Upstream error", { status, headers: CORS_HEADERS });
+  }
+}
+
+// Exact row count from a HEAD request: PostgREST returns it in Content-Range
+// ("*/3018") with no body.
+async function countSoundtracks(env: Env): Promise<number> {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/soundtracks?select=id`, {
+    method: "HEAD",
+    headers: { ...supabaseHeaders(env), Prefer: "count=exact" },
+  });
+  if (!res.ok) throw new UpstreamError(res.status);
+  const total = Number(res.headers.get("Content-Range")?.split("/")[1]);
+  if (!Number.isFinite(total)) throw new UpstreamError(502);
+  return total;
+}
+
+async function fetchCatalogRows(env: Env): Promise<unknown[]> {
   // PostgREST caps responses at 1000 rows — page through like the client did.
   const PAGE = 1000;
   const rows: unknown[] = [];
-  let from = 0;
-  while (true) {
+  for (let from = 0; ; from += PAGE) {
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/soundtracks?select=*&order=created_at.asc`,
-      {
-        headers: {
-          apikey: env.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-          Range: `${from}-${from + PAGE - 1}`,
-        },
-      },
+      `${env.SUPABASE_URL}/rest/v1/soundtracks?select=${CATALOG_COLUMNS}&order=created_at.asc,id.asc`,
+      { headers: { ...supabaseHeaders(env), Range: `${from}-${from + PAGE - 1}` } },
     );
-    if (!res.ok) {
-      return new Response("Upstream error", {
-        status: res.status,
-        headers: CORS_HEADERS,
-      });
-    }
+    if (!res.ok) throw new UpstreamError(res.status);
     const page = (await res.json()) as unknown[];
     rows.push(...page);
-    if (page.length < PAGE) break;
-    from += PAGE;
+    if (page.length < PAGE) return rows;
   }
-
-  const body = JSON.stringify(rows);
-  await env.YOUTUBE_CACHE.put(cacheKey, body, { expirationTtl: CATALOG_TTL });
-  return catalogResponse(body);
 }
 
 function catalogResponse(body: string): Response {

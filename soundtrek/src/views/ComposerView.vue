@@ -4,7 +4,8 @@ import { useHead } from "@unhead/vue";
 import { useRoute } from "vue-router";
 import { supabase, SOUNDTRACK_LIST_COLUMNS } from "@/lib/supabase";
 import { useComposerStore } from "@/stores/composers";
-import { toSlug } from "@/utils/slug";
+import { resolveName } from "@/lib/nameLookup";
+import { getBuildCatalog, toListRow, byTotalLikesDesc } from "@/lib/buildCatalog";
 import PageHero from "@/components/PageHero.vue";
 import SupportButton from "@/components/SupportButton.vue";
 import SoundtrackBrowser from "@/components/SoundtrackBrowser.vue";
@@ -48,42 +49,36 @@ async function loadComposer(currentSlug: string) {
 
   let name = profileResult?.name ?? null;
   if (!name) {
-    // No composer profile row — fall back to resolving the slug against
-    // just the `composers` column across the table (still far smaller
-    // than a full soundtrack row per track). PostgREST caps an unbounded
-    // select at 1000 rows, so this has to page through everything —
-    // otherwise composers only credited on later rows silently vanish.
-    const PAGE_SIZE = 1000;
-    let from = 0;
-    while (!name) {
-      const { data: composerRows, error: err } = await supabase
-        .from("soundtracks")
-        .select("composers")
-        .range(from, from + PAGE_SIZE - 1)
-        .returns<Pick<Soundtrack, "composers">[]>();
-      if (err) {
-        error.value = err.message;
-        loading.value = false;
-        return;
-      }
-      if (!composerRows || composerRows.length === 0) break;
-      for (const row of composerRows) {
-        const match = (row.composers ?? []).find(
-          (c: string) => toSlug(c) === currentSlug,
-        );
-        if (match) {
-          name = match;
-          break;
-        }
-      }
-      if (composerRows.length < PAGE_SIZE) break;
-      from += PAGE_SIZE;
+    // No composer profile row (most composers) — resolve the slug from the
+    // names credited on soundtracks. The lookup is shared across pages, so
+    // the build and a browsing session each scan the table only once.
+    try {
+      name = await resolveName("composer", currentSlug);
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+      loading.value = false;
+      return;
     }
   }
   composerNameFallback.value = name ?? currentSlug.replace(/-/g, " ");
 
   if (!name) {
     composerSoundtracks.value = [];
+    loading.value = false;
+    return;
+  }
+
+  if (import.meta.env.SSR) {
+    // Prerender: filter the shared build catalog instead of querying per page.
+    const credited = name;
+    try {
+      composerSoundtracks.value = (await getBuildCatalog())
+        .filter((s) => (s.composers ?? []).includes(credited))
+        .sort(byTotalLikesDesc)
+        .map(toListRow);
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+    }
     loading.value = false;
     return;
   }

@@ -13,5 +13,8 @@ export const supabase = createClient(
 // displayLikes().
 // Kept as a single string literal — supabase-js parses the select string at
 // the type level, and a runtime-joined string breaks that inference.
+// The youtube-proxy worker's cached catalog (CATALOG_COLUMNS in
+// workers/youtube-proxy/src/index.ts) serves these same columns: keep the two
+// in step.
 export const SOUNDTRACK_LIST_COLUMNS =
   'id,slug,game_title,studio,composers,console,release_year,cover_image_url,cover_image_url_hd,youtube_playlist_id,youtube_video_id,source_type,spotify_id,spotify_type,streaming_links,genre_tags,theme_tags,likes,rating_count,total_likes,created_at'
